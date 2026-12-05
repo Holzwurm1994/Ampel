@@ -33,6 +33,14 @@
 #qr img,#qr canvas{display:block;width:180px;height:180px}
 .code{font-size:clamp(32px,7vw,48px);font-weight:800;letter-spacing:.15em;line-height:1}
 .url{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
+.top .status{margin:0}
+.qrbig{position:fixed;inset:0;z-index:9;background:#fff;color:#121417;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.qrbig.on{display:flex}
+#qr2{width:min(70vh,80vw);aspect-ratio:1}
+#qr2 img,#qr2 canvas{width:100%!important;height:100%!important;display:block}
+.qrbig .code{color:#121417}
+.qrbig p{margin:0;font-size:20px;font-weight:700}
 .ph{display:flex;flex-wrap:wrap;gap:8px}
 .ph button{border:2px solid transparent;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:700;background:var(--line)}
 .ph button[aria-pressed=true]{border-color:var(--ink)}
@@ -53,7 +61,7 @@
   </section>
 
   <section id="v-main" hidden>
-    <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
+    <div class="top"><div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div><button class="btn" id="showqr">QR-Code zeigen</button></div>
     <div class="grid">
       <div>
         <div class="house">
@@ -95,6 +103,13 @@
       </div>
     </div>
   </section>
+</div>
+
+<div class="qrbig" id="qrbig" role="dialog" aria-label="QR-Code zum Beitreten">
+  <p>Scannen und Farbe wählen</p>
+  <div id="qr2"></div>
+  <div class="code" id="code2"></div>
+  <button class="ghost" id="closeqr" style="color:#121417;border-color:#ccc">Schließen</button>
 </div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -183,7 +198,11 @@ function showJoin(){
   const q=$('#qr');q.innerHTML='';
   if(window.QRCode){new QRCode(q,{text:url,width:360,height:360,correctLevel:QRCode.CorrectLevel.M})}
   else q.textContent='QR-Code braucht Internet';
+  const q2=$('#qr2');q2.innerHTML='';$('#code2').textContent='Raumcode: '+room;
+  if(window.QRCode)new QRCode(q2,{text:url,width:800,height:800,correctLevel:QRCode.CorrectLevel.M});
 }
+$('#showqr').addEventListener('click',()=>{$('#qrbig').classList.add('on');try{const p=document.documentElement.requestFullscreen?.();p&&p.catch(()=>{})}catch(e){}});
+$('#closeqr').addEventListener('click',()=>{$('#qrbig').classList.remove('on');try{if(document.fullscreenElement){const p=document.exitFullscreen();p&&p.catch(()=>{})}}catch(e){}});
 let armed=false;
 $('#newroom').addEventListener('click',()=>{
   const b=$('#newroom');
