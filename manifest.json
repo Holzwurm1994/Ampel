@@ -1,7 +1,7 @@
 {
   "name": "Ampel im Unterricht",
   "short_name": "Ampel",
-  "description": "Ampelkarte für Schüler und Blitzlicht-Auswertung für Lehrkräfte",
+  "description": "Ampelkarte für Schüler – die Wahl erscheint live bei der Lehrkraft",
   "lang": "de",
   "start_url": "./index.html",
   "scope": "./",

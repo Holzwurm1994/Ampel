@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Ampel – Lehrkraft</title>
+<meta name="theme-color" content="#22262b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.lock{display:grid;gap:12px;justify-items:start;max-width:420px}
+.err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:clamp(18px,4vw,44px);align-items:start}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.house{background:var(--box);border-radius:30px;padding:18px;display:grid;gap:14px;box-shadow:inset 0 2px 0 #ffffff14,0 10px 30px #0003;max-width:220px;margin:0 auto}
+.lamp{aspect-ratio:1;border-radius:50%;border:0;opacity:.22;transition:opacity .2s,box-shadow .2s}
+.lamp.lit{opacity:1;box-shadow:0 0 34px var(--c)}
+.lamp[data-c=r]{background:var(--r);--c:var(--r)}.lamp[data-c=y]{background:var(--y);--c:var(--y)}.lamp[data-c=g]{background:var(--g);--c:var(--g)}
+.verdict{font-weight:800;font-size:20px;text-align:center;margin:14px 0 0;text-wrap:balance}
+.row{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.row label{font-weight:700}
+.bar{height:48px;background:var(--line);border-radius:10px;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:10px;transition:width .3s}
+.bar em{position:absolute;inset:0 12px;display:flex;align-items:center;font-style:normal;font-weight:800;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.count{font-weight:700;padding:10px 14px;border-radius:10px;background:var(--line)}
+.sec{margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+.join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:520px){.join{grid-template-columns:minmax(0,1fr)}}
+#qr{background:#fff;padding:12px;border-radius:14px;width:fit-content}
+#qr img,#qr canvas{display:block;width:180px;height:180px}
+.code{font-size:clamp(32px,7vw,48px);font-weight:800;letter-spacing:.15em;line-height:1}
+.url{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.ph{display:flex;flex-wrap:wrap;gap:8px}
+.ph button{border:2px solid transparent;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:700;background:var(--line)}
+.ph button[aria-pressed=true]{border-color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Ampel – Lehrkraft</h1>
+
+  <section id="v-lock" hidden>
+    <p class="lead" id="locktxt"></p>
+    <form class="lock" id="lockform">
+      <input class="field" id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="PIN">
+      <input class="field" id="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN wiederholen" aria-label="PIN wiederholen" hidden>
+      <button class="btn" type="submit" id="lockbtn">Entsperren</button>
+      <p class="err" id="err"></p>
+    </form>
+  </section>
+
+  <section id="v-main" hidden>
+    <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
+    <div class="grid">
+      <div>
+        <div class="house">
+          <button class="lamp" data-c="r" aria-label="Rot"></button>
+          <button class="lamp" data-c="y" aria-label="Gelb"></button>
+          <button class="lamp" data-c="g" aria-label="Grün"></button>
+        </div>
+        <p class="verdict" id="verdict">Warte auf Stimmen</p>
+      </div>
+      <div>
+        <h2>Live-Blitzlicht</h2>
+        <p class="lead">Die Wahl der Schüler erscheint hier automatisch und anonym.</p>
+        <div id="rows"></div>
+        <div class="tools"><span class="count" id="count">0 Stimmen</span><button class="ghost" id="reset">Neue Runde</button></div>
+
+        <div class="sec">
+          <h2>Schüler beitreten lassen</h2>
+          <div class="join">
+            <div id="qr" aria-label="QR-Code zum Beitreten"></div>
+            <div>
+              <p class="hint" style="margin:0 0 6px">Raumcode</p>
+              <div class="code" id="code"></div>
+              <p class="url" id="url"></p>
+              <button class="ghost" id="newroom">Neuen Raumcode erzeugen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>Arbeitsphase anzeigen</h2>
+          <p class="hint">Zeigt die Regel für die Phase auf der Ampel (nur bei dir, nicht bei den Schülern).</p>
+          <div class="ph" id="ph"></div>
+          <p class="hint" id="phtext"></p>
+        </div>
+
+        <div class="sec">
+          <button class="ghost" id="logout">Sperren</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="shared.js"></script>
+<script>
+{
+const A=window.AMPEL,$=s=>document.querySelector(s);
+const C={g:{n:'Grün',bg:'var(--g)',fg:'#fff'},y:{n:'Gelb',bg:'var(--y)',fg:'#1b1500'},r:{n:'Rot',bg:'var(--r)',fg:'#fff'}};
+const PH=[{c:'r',n:'Stillarbeit',t:'Rot: Jeder arbeitet allein und leise.'},{c:'y',n:'Partnerarbeit',t:'Gelb: Flüstern mit dem Nachbarn erlaubt.'},{c:'g',n:'Gruppenarbeit',t:'Grün: Normale Lautstärke, Austausch im Team.'}];
+
+let room=A.store('troom'); if(!room){room=A.code(6);A.store('troom',room)}
+let round=A.store('tround'); if(!round){round=String(Date.now());A.store('tround',round)}
+let votes={}, conn=null, phase=null;
+
+/* ---- PIN ---- */
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ampel:'+s));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
+function lockView(){
+  const set=!A.store('pinhash');
+  $('#locktxt').textContent=set?'Lege einmalig eine PIN für diesen Lehrerbereich fest (mind. 4 Ziffern). Sie wird nur auf diesem Gerät gespeichert.':'Bitte PIN eingeben.';
+  $('#pin2').hidden=!set;$('#lockbtn').textContent=set?'PIN festlegen':'Entsperren';
+  $('#v-lock').hidden=false;$('#v-main').hidden=true;$('#pin').value='';$('#pin2').value='';$('#pin').focus();
+}
+$('#lockform').addEventListener('submit',async e=>{
+  e.preventDefault();const p=$('#pin').value.trim(),saved=A.store('pinhash');$('#err').textContent='';
+  if(!saved){
+    if(p.length<4){$('#err').textContent='Mindestens 4 Zeichen.';return}
+    if(p!==$('#pin2').value.trim()){$('#err').textContent='Die PINs stimmen nicht überein.';return}
+    A.store('pinhash',await hash(p));
+  }else if(await hash(p)!==saved){$('#err').textContent='Falsche PIN.';return}
+  try{sessionStorage.setItem('ampel-open','1')}catch(e){}
+  main();
+});
+$('#logout').addEventListener('click',()=>{try{sessionStorage.removeItem('ampel-open')}catch(e){}location.reload()});
+
+/* ---- Hauptansicht ---- */
+function status(s,t){const e=$('#status');e.dataset.s=s;e.querySelector('span').textContent=t}
+function topic(){return A.PREFIX+'/'+room}
+function lamp(c){document.querySelectorAll('.lamp').forEach(l=>l.classList.toggle('lit',l.dataset.c===c))}
+
+function main(){
+  $('#v-lock').hidden=true;$('#v-main').hidden=false;
+  showJoin();draw();
+  if(!conn)conn=A.connect(onConn,status);
+}
+function onConn(c){
+  c.publish(topic()+'/round',round,{retain:true,qos:1});
+  c.subscribe(topic()+'/s/+');
+  c.removeAllListeners('message');
+  c.on('message',(t,m)=>{
+    const sid=t.split('/').pop(),s=String(m);
+    if(!s){delete votes[sid];draw();return}
+    try{const v=JSON.parse(s);if(v.r===round&&C[v.c])votes[sid]=v.c;else delete votes[sid]}catch(e){}
+    draw();
+  });
+}
+function draw(){
+  const n={g:0,y:0,r:0};Object.values(votes).forEach(c=>n[c]++);
+  const tot=n.g+n.y+n.r;
+  $('#rows').innerHTML=['g','y','r'].map(k=>{
+    const p=tot?Math.round(n[k]/tot*100):0;
+    return `<div class="row"><label>${C[k].n}</label><div class="bar"><i style="width:${p}%;background:${C[k].bg}"></i><em style="color:${p>30?C[k].fg:'inherit'}">${n[k]} · ${p} %</em></div></div>`;
+  }).join('');
+  $('#count').textContent=tot===1?'1 Stimme':tot+' Stimmen';
+  if(phase)return;
+  let v='Warte auf Stimmen',c=null;
+  if(tot){
+    if(n.r/tot>=.25){v='Nochmal erklären';c='r'}
+    else if((n.y+n.r)/tot>=.4){v='Übungsphase mit Hilfe';c='y'}
+    else{v='Weiter im Stoff';c='g'}
+  }
+  $('#verdict').textContent=v;lamp(c);
+}
+function newRound(){
+  const c=conn&&conn.client;
+  if(c&&c.connected)Object.keys(votes).forEach(sid=>c.publish(topic()+'/s/'+sid,'',{retain:true}));
+  votes={};round=String(Date.now());A.store('tround',round);
+  if(c&&c.connected)c.publish(topic()+'/round',round,{retain:true,qos:1});
+  draw();
+}
+$('#reset').addEventListener('click',()=>{phase=null;document.querySelectorAll('#ph button').forEach(x=>x.setAttribute('aria-pressed','false'));$('#phtext').textContent='';newRound()});
+
+function showJoin(){
+  const url=new URL('index.html?raum='+room,location.href).href;
+  $('#code').textContent=room;$('#url').textContent=url;
+  const q=$('#qr');q.innerHTML='';
+  if(window.QRCode){new QRCode(q,{text:url,width:360,height:360,correctLevel:QRCode.CorrectLevel.M})}
+  else q.textContent='QR-Code braucht Internet';
+}
+let armed=false;
+$('#newroom').addEventListener('click',()=>{
+  const b=$('#newroom');
+  if(!armed){armed=true;b.textContent='Sicher? Alle Schüler müssen neu beitreten – nochmal tippen';setTimeout(()=>{armed=false;b.textContent='Neuen Raumcode erzeugen'},5000);return}
+  armed=false;b.textContent='Neuen Raumcode erzeugen';
+  newRound();
+  const c=conn&&conn.client;try{c&&c.unsubscribe(topic()+'/s/+')}catch(e){}
+  room=A.code(6);A.store('troom',room);showJoin();
+  if(c&&c.connected)onConn(c);
+});
+
+document.querySelectorAll('.lamp').forEach(l=>l.addEventListener('click',()=>lamp(l.dataset.c)));
+$('#ph').innerHTML=PH.map((p,i)=>`<button data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('#ph').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const on=b.getAttribute('aria-pressed')!=='true';
+  document.querySelectorAll('#ph button').forEach(x=>x.setAttribute('aria-pressed',on&&x===b));
+  if(on){const p=PH[b.dataset.i];phase=p;lamp(p.c);$('#verdict').textContent=p.n;$('#phtext').textContent=p.t}
+  else{phase=null;$('#phtext').textContent='';draw()}
+});
+
+let open=false;try{open=sessionStorage.getItem('ampel-open')==='1'}catch(e){}
+if(open&&A.store('pinhash'))main();else lockView();
+}
+</script>
+</body>
+</html>
