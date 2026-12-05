@@ -64,7 +64,7 @@
       <button class="pr" data-c="r"><i class="sym">!</i><div><b>Rot</b><span>Ich komme nicht weiter.</span></div></button>
     </div>
     <p class="sent" id="sent"></p>
-    <div class="room"><span id="roomlbl"></span><button class="ghost" id="leave">Raum wechseln</button></div>
+    <div class="room"><span id="roomlbl"></span><button class="ghost" id="scanbtn2">QR-Code scannen</button><button class="ghost" id="leave">Raum verlassen</button></div>
   </section>
 </div>
 
@@ -126,14 +126,16 @@ $('#full').addEventListener('click',()=>{$('#full').classList.remove('on');try{w
 
 $('#joinform').addEventListener('submit',e=>{
   e.preventDefault();const r=A.cleanRoom($('#roomin').value);
-  if(r.length>=4){room=r;show()}
+  if(r.length>=4)joinRoom(r)
 });
-$('#leave').addEventListener('click',()=>{
+function leaveRoom(){
   const c=conn&&conn.client;
   try{c&&c.publish(topic()+'/s/'+id,'',{retain:true});c&&c.end()}catch(e){}
   conn=null;room='';round=null;choice=null;mark();A.store('room',null);
-  history.replaceState(null,'',location.pathname);$('#sent').textContent='';show();
-});
+  history.replaceState(null,'',location.pathname);$('#sent').textContent='';
+}
+function joinRoom(r){if(r===room)return;if(room)leaveRoom();room=r;show()}
+$('#leave').addEventListener('click',()=>{leaveRoom();show()});
 
 /* ---- QR-Code scannen ---- */
 let stream=null,loop=0,detector=null;
@@ -177,12 +179,13 @@ async function tick(){
   }
   if(txt){
     const r=roomFrom(txt);
-    if(r){stopScan();room=r;show();return}
+    if(r){stopScan();joinRoom(r);return}
     $('#scanmsg').textContent='Das ist kein Ampel-QR-Code.';
   }
   loop=requestAnimationFrame(tick);
 }
 $('#scanbtn').addEventListener('click',startScan);
+$('#scanbtn2').addEventListener('click',startScan);
 $('#scanclose').addEventListener('click',stopScan);
 
 show();
