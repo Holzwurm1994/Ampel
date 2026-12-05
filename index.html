@@ -14,15 +14,24 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <style>
+.q{font-size:22px;font-weight:800;line-height:1.25;margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--line);text-wrap:balance}
+.q:empty{display:none}
 .pick{display:grid;gap:12px}
 .pick button{display:flex;align-items:center;gap:16px;border:4px solid transparent;border-radius:18px;padding:18px 20px;min-height:88px;text-align:left;color:#fff;box-shadow:inset 0 -4px 0 #0002}
 .pick button.sel{border-color:var(--ink)}
+.pick button:disabled{opacity:.35;cursor:not-allowed}
 .pick b{font-size:22px;display:block;line-height:1.1}
 .pick span{opacity:.92;font-size:15px}
 .sym{flex:none;width:52px;height:52px;border-radius:50%;background:#fff3;display:grid;place-items:center;font-size:30px;font-weight:800;font-style:normal}
 .pr{background:var(--r)}.py{background:var(--y);color:#1b1500!important}.pg{background:var(--g)}
 .py .sym{background:#0001}
+.closed{font-weight:700;padding:12px 14px;border-radius:12px;background:var(--line);margin:0 0 14px}
 .sent{margin:14px 0 0;font-weight:700;min-height:1.5em}
+.extra{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:16px;display:grid;gap:12px}
+.extra label{font-weight:700;display:grid;gap:6px}
+.extra input[type=text]{font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);width:100%}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;font-weight:700;min-height:44px}
+.chk input{width:24px;height:24px;accent-color:var(--r)}
 .full{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;color:#fff;text-align:center;padding:24px}
 .full.on{display:flex;animation:pop .25s ease-out}
 .full .big{font-size:min(48vw,260px);line-height:1;font-weight:800}
@@ -31,6 +40,7 @@
 @keyframes pop{from{opacity:0;transform:scale(.97)}}
 .join{display:grid;gap:12px;justify-items:start}
 .or{color:var(--mute);font-size:14px;margin:18px 0 10px}
+.room{font-size:14px;color:var(--mute);margin-top:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .scan{position:fixed;inset:0;z-index:10;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));color:#fff;text-align:center}
 .scan.on{display:flex}
 .cam{position:relative;width:min(86vw,420px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#111}
@@ -38,7 +48,6 @@
 .cam::after{content:"";position:absolute;inset:14%;border:4px solid #fff;border-radius:16px;box-shadow:0 0 0 999px #0006}
 .scan p{margin:0;font-weight:700}
 .scan .ghost{color:#fff;border-color:#fff6}
-.room{font-size:14px;color:var(--mute);margin-top:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -57,13 +66,26 @@
 
   <section id="v-vote" hidden>
     <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
-    <p class="lead">Wie gut kommst du gerade mit? Deine Wahl geht anonym an die Lehrkraft.</p>
+    <p class="q" id="q"></p>
+    <p class="closed" id="closed" hidden>Die Abstimmung ist gerade geschlossen. Warte auf die nächste Runde.</p>
     <div class="pick">
       <button class="pg" data-c="g"><i class="sym">✓</i><div><b>Grün</b><span>Hab ich verstanden, ich komme weiter.</span></div></button>
       <button class="py" data-c="y"><i class="sym">?</i><div><b>Gelb</b><span>Bin unsicher, bräuchte noch etwas Hilfe.</span></div></button>
       <button class="pr" data-c="r"><i class="sym">!</i><div><b>Rot</b><span>Ich komme nicht weiter.</span></div></button>
     </div>
     <p class="sent" id="sent"></p>
+
+    <form class="extra" id="extra" hidden>
+      <label>Was ist unklar? <span class="hint" style="font-weight:400">(optional, anonym)</span>
+        <input type="text" id="note" maxlength="60" placeholder="z. B. Reihenschaltung" autocomplete="off">
+      </label>
+      <label class="chk"><input type="checkbox" id="help"> Ich brauche Hilfe von der Lehrkraft</label>
+      <label id="placewrap" hidden>Wo sitzt du? <span class="hint" style="font-weight:400">(Platz oder Vorname)</span>
+        <input type="text" id="place" maxlength="24" placeholder="z. B. Tisch 4" autocomplete="off">
+      </label>
+      <button class="btn" type="submit">Absenden</button>
+    </form>
+
     <div class="room"><span id="roomlbl"></span><button class="ghost" id="scanbtn2">QR-Code scannen</button><button class="ghost" id="leave">Raum verlassen</button></div>
   </section>
 </div>
@@ -78,6 +100,7 @@
 <button class="full" id="full" aria-label="Zurück zur Auswahl"><span class="big" id="fs"></span><span class="word" id="fw"></span><small>Tippen zum Zurückgehen</small></button>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
 {
@@ -85,7 +108,7 @@ const A=window.AMPEL, $=s=>document.querySelector(s);
 const C={g:{n:'Grün',s:'✓',bg:'var(--g)',fg:'#fff'},y:{n:'Gelb',s:'?',bg:'var(--y)',fg:'#1b1500'},r:{n:'Rot',s:'!',bg:'var(--r)',fg:'#fff'}};
 let id=A.store('sid'); if(!id){id=A.code(12);A.store('sid',id)}
 let room=A.cleanRoom(new URLSearchParams(location.search).get('raum'))||A.store('room')||'';
-let round=null, choice=null, conn=null, wl=null;
+let round=null, choice=null, conn=null, wl=null, extra={n:'',h:false,p:A.store('place')||''};
 
 function show(){
   $('#v-join').hidden=!!room; $('#v-vote').hidden=!room;
@@ -94,29 +117,51 @@ function show(){
 function status(s,t){const e=$('#status');e.dataset.s=s;e.querySelector('span').textContent=t}
 function topic(){return A.PREFIX+'/'+room}
 
+function parseRound(m){
+  const s=String(m),j=A.json(s);
+  if(j&&typeof j==='object')return{id:String(j.id),q:String(j.q||''),open:j.open!==false};
+  return{id:s,q:'',open:true};
+}
+function applyRound(){
+  const open=!round||round.open;
+  $('#q').textContent=round?round.q:'';
+  $('#closed').hidden=open;
+  document.querySelectorAll('.pick button').forEach(b=>b.disabled=!open);
+  $('#extra').hidden=!open||!(choice==='y'||choice==='r');
+}
 function onConn(c){
   c.subscribe(topic()+'/round');
   c.removeAllListeners('message');
   c.on('message',(t,m)=>{
     if(t!==topic()+'/round')return;
-    const r=String(m);
-    if(round!==null&&r!==round){ /* neue Runde: Auswahl zurücksetzen */
-      choice=null;mark();$('#sent').textContent='Neue Runde – bitte neu wählen.';
+    const r=parseRound(m);
+    if(round&&r.id!==round.id){ /* neue Runde */
+      choice=null;extra.n='';extra.h=false;$('#note').value='';$('#help').checked=false;$('#placewrap').hidden=true;
+      mark();$('#sent').textContent='Neue Runde – bitte neu wählen.';
+      try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
     }
-    round=r;
-    if(choice)send(); /* nach Wiederverbindung erneut senden */
+    round=r;applyRound();
+    if(choice&&round.open)send(true);
   });
 }
-function send(){
+function send(quiet){
   const c=conn&&conn.client;
   if(!c||!c.connected){$('#sent').textContent='Noch nicht verbunden – Wahl wird gleich gesendet.';return}
-  c.publish(topic()+'/s/'+id,JSON.stringify({c:choice,r:round||'0'}),{retain:true,qos:1});
-  $('#sent').textContent='Gesendet: '+C[choice].n;
+  const v={c:choice,r:round?round.id:'0',t:Date.now()};
+  if(choice!=='g'){if(extra.n)v.n=extra.n;if(extra.h){v.h=1;v.p=extra.p}}
+  c.publish(topic()+'/s/'+id,JSON.stringify(v),{retain:true,qos:1});
+  if(!quiet){
+    $('#sent').textContent='Gesendet: '+C[choice].n+(v.h?' · Hilfe angefordert':'');
+    try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  }
 }
-function mark(){document.querySelectorAll('.pick button').forEach(b=>b.classList.toggle('sel',b.dataset.c===choice))}
+function mark(){document.querySelectorAll('.pick button').forEach(b=>b.classList.toggle('sel',b.dataset.c===choice));applyRound()}
 
 document.querySelectorAll('.pick button').forEach(b=>b.addEventListener('click',async()=>{
-  choice=b.dataset.c;mark();send();
+  if(round&&!round.open)return;
+  choice=b.dataset.c;
+  if(choice==='g'){extra.h=false;$('#help').checked=false;$('#placewrap').hidden=true}
+  mark();send();
   const c=C[choice],f=$('#full');
   f.style.background=c.bg;f.style.color=c.fg;$('#fs').textContent=c.s;$('#fw').textContent=c.n;
   f.classList.add('on');
@@ -124,15 +169,27 @@ document.querySelectorAll('.pick button').forEach(b=>b.addEventListener('click',
 }));
 $('#full').addEventListener('click',()=>{$('#full').classList.remove('on');try{wl&&wl.release();wl=null}catch(e){}});
 
+$('#place').value=extra.p;
+$('#help').addEventListener('change',()=>{$('#placewrap').hidden=!$('#help').checked;if($('#help').checked)$('#place').focus()});
+$('#extra').addEventListener('submit',e=>{
+  e.preventDefault();
+  extra.n=$('#note').value.trim().slice(0,60);
+  extra.h=$('#help').checked;
+  extra.p=$('#place').value.trim().slice(0,24);A.store('place',extra.p);
+  if(choice)send();
+});
+
+/* ---- Räume ---- */
 $('#joinform').addEventListener('submit',e=>{
   e.preventDefault();const r=A.cleanRoom($('#roomin').value);
-  if(r.length>=4)joinRoom(r)
+  if(r.length>=4)joinRoom(r);
 });
 function leaveRoom(){
   const c=conn&&conn.client;
-  try{c&&c.publish(topic()+'/s/'+id,'',{retain:true});c&&c.end()}catch(e){}
+  try{c&&c.connected&&c.publish(topic()+'/s/'+id,'',{retain:true})}catch(e){}
+  try{conn&&conn.end()}catch(e){}
   conn=null;room='';round=null;choice=null;mark();A.store('room',null);
-  history.replaceState(null,'',location.pathname);$('#sent').textContent='';
+  history.replaceState(null,'',location.pathname);$('#sent').textContent='';$('#q').textContent='';
 }
 function joinRoom(r){if(r===room)return;if(room)leaveRoom();room=r;show()}
 $('#leave').addEventListener('click',()=>{leaveRoom();show()});
@@ -143,7 +200,7 @@ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequen
 function loadJsQR(){return new Promise((ok,no)=>{if(window.jsQR)return ok();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 function roomFrom(txt){
   try{const u=new URL(txt);const r=A.cleanRoom(u.searchParams.get('raum'));if(r)return r}catch(e){}
-  const r=A.cleanRoom(txt);return r.length>=4&&r.length<=8?r:'';
+  const r=A.cleanRoom(txt);return r.length>=4&&r.length<=8&&!/^HTTP/.test(r)?r:'';
 }
 function stopScan(){
   cancelAnimationFrame(loop);

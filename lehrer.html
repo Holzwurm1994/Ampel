@@ -12,38 +12,80 @@
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px}
+.top .status{margin:0 auto 0 0}
+select,.in{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.in{width:100%}
 .grid{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:clamp(18px,4vw,44px);align-items:start}
-@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:16px}
+@media(max-width:760px){.side{position:static}}
 .house{background:var(--box);border-radius:30px;padding:18px;display:grid;gap:14px;box-shadow:inset 0 2px 0 #ffffff14,0 10px 30px #0003;max-width:220px;margin:0 auto}
 .lamp{aspect-ratio:1;border-radius:50%;border:0;opacity:.22;transition:opacity .2s,box-shadow .2s}
 .lamp.lit{opacity:1;box-shadow:0 0 34px var(--c)}
 .lamp[data-c=r]{background:var(--r);--c:var(--r)}.lamp[data-c=y]{background:var(--y);--c:var(--y)}.lamp[data-c=g]{background:var(--g);--c:var(--g)}
 .verdict{font-weight:800;font-size:20px;text-align:center;margin:14px 0 0;text-wrap:balance}
+.tdisp{font-size:34px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin-top:8px}
+.tdisp:empty{display:none}
+.tdisp.end{color:var(--r)}
+.card{border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.state{font-weight:700;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--line)}
+.state.open{background:color-mix(in srgb,var(--g) 22%,transparent)}
+.state.shut{background:color-mix(in srgb,var(--r) 22%,transparent)}
 .row{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
 .row label{font-weight:700}
 .bar{height:48px;background:var(--line);border-radius:10px;overflow:hidden;position:relative}
 .bar i{position:absolute;inset:0 auto 0 0;border-radius:10px;transition:width .3s}
 .bar em{position:absolute;inset:0 12px;display:flex;align-items:center;font-style:normal;font-weight:800;white-space:nowrap}
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 .count{font-weight:700;padding:10px 14px;border-radius:10px;background:var(--line)}
-.sec{margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--line)}
+.list li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);font-size:15px;margin:0}
+.dot{flex:none;width:14px;height:14px;border-radius:50%}
+.dot.r{background:var(--r)}.dot.y{background:var(--y)}.dot.g{background:var(--g)}
+.sec{margin-top:10px;padding-top:22px;border-top:1px solid var(--line)}
 .join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
 @media(max-width:520px){.join{grid-template-columns:minmax(0,1fr)}}
 #qr{background:#fff;padding:12px;border-radius:14px;width:fit-content}
-#qr img,#qr canvas{display:block;width:180px;height:180px}
-.code{font-size:clamp(32px,7vw,48px);font-weight:800;letter-spacing:.15em;line-height:1}
+#qr img,#qr canvas{display:block;width:170px;height:170px}
+.code{font-size:clamp(30px,7vw,46px);font-weight:800;letter-spacing:.15em;line-height:1}
 .url{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
-.top .status{margin:0}
-.qrbig{position:fixed;inset:0;z-index:9;background:#fff;color:#121417;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
-.qrbig.on{display:flex}
+.ph{display:flex;flex-wrap:wrap;gap:8px}
+.ph button,.pre button{border:2px solid transparent;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:700;background:var(--line)}
+.ph button[aria-pressed=true]{border-color:var(--ink)}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.hist small{color:var(--mute)}
+.hist .mini{display:flex;gap:10px;font-weight:700;font-variant-numeric:tabular-nums;align-items:center}
+.hist .mini span{display:inline-flex;align-items:center;gap:4px}
+.cls li{flex-wrap:wrap}
+.cls .in{flex:1 1 160px;width:auto}
+.cls code{font-weight:800;letter-spacing:.1em}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.overlay{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.overlay.on{display:flex}
+.qrbig{background:#fff;color:#121417}
 #qr2{width:min(70vh,80vw);aspect-ratio:1}
 #qr2 img,#qr2 canvas{width:100%!important;height:100%!important;display:block}
 .qrbig .code{color:#121417}
-.qrbig p{margin:0;font-size:20px;font-weight:700}
-.ph{display:flex;flex-wrap:wrap;gap:8px}
-.ph button{border:2px solid transparent;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:700;background:var(--line)}
-.ph button[aria-pressed=true]{border-color:var(--ink)}
+.qrbig p{margin:0;font-size:22px;font-weight:700}
+.beam{background:#121417;color:#f2f3f5}
+.beam .bq{font-size:clamp(28px,4.5vw,56px);font-weight:800;line-height:1.15;max-width:22ch;text-wrap:balance;margin:0}
+.beam .bwrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center;width:min(1200px,94vw)}
+@media(max-width:700px){.beam .bwrap{grid-template-columns:minmax(0,1fr)}}
+.beam .house{max-width:none;width:clamp(120px,16vw,220px)}
+.beam .row label{font-size:22px}
+.beam .bar{height:64px;background:#2a2e34}
+.beam .bar em{font-size:24px}
+.beam .bv{font-size:clamp(26px,3.5vw,44px);font-weight:800;margin:6px 0 0;text-align:left}
+.beam .bt{font-size:clamp(40px,7vw,96px);font-weight:800;font-variant-numeric:tabular-nums}
+.beam .bt:empty{display:none}
+.beam .bt.end{color:var(--r)}
+.beam .bstate{font-size:20px;color:#a3a9b1;margin:0;text-align:left}
+.close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
 </head>
 <body>
@@ -61,69 +103,167 @@
   </section>
 
   <section id="v-main" hidden>
-    <div class="top"><div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div><button class="btn" id="showqr">QR-Code zeigen</button></div>
+    <div class="top">
+      <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
+      <select id="clsel" aria-label="Klasse wählen"></select>
+      <button class="ghost" id="showqr">QR-Code zeigen</button>
+      <button class="btn" id="showbeam">Beamer-Ansicht</button>
+    </div>
+
     <div class="grid">
-      <div>
+      <div class="side">
         <div class="house">
           <button class="lamp" data-c="r" aria-label="Rot"></button>
           <button class="lamp" data-c="y" aria-label="Gelb"></button>
           <button class="lamp" data-c="g" aria-label="Grün"></button>
         </div>
         <p class="verdict" id="verdict">Warte auf Stimmen</p>
+        <div class="tdisp" id="tdisp"></div>
       </div>
-      <div>
-        <h2>Live-Blitzlicht</h2>
-        <p class="lead">Die Wahl der Schüler erscheint hier automatisch und anonym.</p>
-        <div id="rows"></div>
-        <div class="tools"><span class="count" id="count">0 Stimmen</span><button class="ghost" id="reset">Neue Runde</button></div>
 
-        <div class="sec">
-          <h2>Schüler beitreten lassen</h2>
-          <div class="join">
-            <div id="qr" aria-label="QR-Code zum Beitreten"></div>
-            <div>
-              <p class="hint" style="margin:0 0 6px">Raumcode</p>
-              <div class="code" id="code"></div>
-              <p class="url" id="url"></p>
-              <button class="ghost" id="newroom">Neuen Raumcode erzeugen</button>
+      <div>
+        <div class="card">
+          <h2>Runde</h2>
+          <form class="qrow" id="qform">
+            <input class="in" id="qin" maxlength="120" placeholder="Frage, z. B. „Ohmsches Gesetz verstanden?“ (optional)" autocomplete="off">
+            <div class="btns">
+              <button class="btn" type="submit">Neue Runde starten</button>
+              <button class="ghost" type="button" id="toggle">Abstimmung schließen</button>
+              <span class="state" id="state"></span>
             </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Live-Blitzlicht</h2>
+          <p class="hint" style="margin:0 0 12px" id="curq"></p>
+          <div id="rows"></div>
+          <span class="count" id="count">0 Stimmen</span>
+        </div>
+
+        <div class="card">
+          <h2>Was ist unklar?</h2>
+          <p class="hint" style="margin:0 0 12px">Anonyme Stichworte von Gelb und Rot, häufigste zuerst.</p>
+          <ul class="list" id="notes"></ul>
+        </div>
+
+        <div class="card">
+          <h2>Hilfe-Warteschlange</h2>
+          <p class="hint" style="margin:0 0 12px">In der Reihenfolge der Anfragen. Wird nicht auf dem Beamer gezeigt.</p>
+          <ul class="list" id="queue"></ul>
+        </div>
+
+        <div class="card">
+          <h2>Timer</h2>
+          <div class="pre" id="pre"></div>
+          <div class="btns">
+            <input class="in" id="tmin" type="number" min="1" max="180" placeholder="Minuten" style="width:130px" aria-label="Minuten">
+            <button class="ghost" id="tstart">Start</button>
+            <button class="ghost" id="tpause">Pause</button>
+            <button class="ghost" id="tstop">Stopp</button>
           </div>
         </div>
 
-        <div class="sec">
+        <div class="card">
           <h2>Arbeitsphase anzeigen</h2>
-          <p class="hint">Zeigt die Regel für die Phase auf der Ampel (nur bei dir, nicht bei den Schülern).</p>
+          <p class="hint" style="margin:0 0 12px">Zeigt die Regel auf der Ampel und in der Beamer-Ansicht.</p>
           <div class="ph" id="ph"></div>
           <p class="hint" id="phtext"></p>
         </div>
 
-        <div class="sec">
-          <button class="ghost" id="logout">Sperren</button>
+        <div class="card">
+          <h2>Schüler beitreten lassen</h2>
+          <div class="join">
+            <div id="qr" aria-label="QR-Code zum Beitreten"></div>
+            <div>
+              <p class="hint" style="margin:0 0 6px">Raumcode dieser Klasse</p>
+              <div class="code" id="code"></div>
+              <p class="url" id="url"></p>
+            </div>
+          </div>
         </div>
+
+        <div class="card">
+          <h2>Verlauf</h2>
+          <p class="hint" style="margin:0 0 12px">Jede Runde dieser Klasse mit Ergebnis. Wird nur auf diesem Gerät gespeichert.</p>
+          <ul class="list hist" id="hist"></ul>
+          <div class="btns" style="margin-top:12px"><button class="ghost" id="hcopy">Als Text kopieren</button><button class="ghost" id="hclear">Verlauf löschen</button><span class="hint" id="hmsg"></span></div>
+        </div>
+
+        <div class="card">
+          <h2>Klassen</h2>
+          <p class="hint" style="margin:0 0 12px">Jede Klasse hat einen eigenen, festen QR-Code.</p>
+          <ul class="list cls" id="clist"></ul>
+          <form class="btns" id="cadd" style="margin-top:12px">
+            <input class="in" id="cname" maxlength="30" placeholder="Neue Klasse, z. B. EL 10a" style="flex:1 1 200px;width:auto" autocomplete="off">
+            <button class="btn" type="submit">Anlegen</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <details>
+            <summary>Server (optional, für eigenen EU-Server)</summary>
+            <p class="hint">Leer lassen = öffentliche Test-Server. Für einen eigenen Server hier die <b>Lehrer</b>-Zugangsdaten eintragen. Sie bleiben nur auf diesem Gerät. Die Schüler-Zugangsdaten gehören in <code>config.js</code>.</p>
+            <form class="qrow" id="srv">
+              <input class="in" id="surl" placeholder="wss://….hivemq.cloud:8884/mqtt" autocomplete="off">
+              <input class="in" id="suser" placeholder="Benutzername" autocomplete="off">
+              <input class="in" id="spass" type="password" placeholder="Passwort" autocomplete="new-password">
+              <div class="btns"><button class="btn" type="submit">Speichern und neu verbinden</button><span class="hint" id="smsg"></span></div>
+            </form>
+          </details>
+        </div>
+
+        <button class="ghost" id="logout">Sperren</button>
       </div>
     </div>
   </section>
 </div>
 
-<div class="qrbig" id="qrbig" role="dialog" aria-label="QR-Code zum Beitreten">
+<div class="overlay qrbig" id="qrbig" role="dialog" aria-label="QR-Code zum Beitreten">
+  <button class="close" data-close>Schließen</button>
   <p>Scannen und Farbe wählen</p>
   <div id="qr2"></div>
   <div class="code" id="code2"></div>
-  <button class="ghost" id="closeqr" style="color:#121417;border-color:#ccc">Schließen</button>
+</div>
+
+<div class="overlay beam" id="beam" role="dialog" aria-label="Beamer-Ansicht">
+  <button class="close" data-close>Schließen</button>
+  <p class="bq" id="bq"></p>
+  <div class="bwrap">
+    <div class="house">
+      <div class="lamp" data-c="r"></div><div class="lamp" data-c="y"></div><div class="lamp" data-c="g"></div>
+    </div>
+    <div>
+      <div id="brows"></div>
+      <p class="bv" id="bv"></p>
+      <p class="bstate" id="bstate"></p>
+    </div>
+  </div>
+  <div class="bt" id="bt"></div>
 </div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
 {
-const A=window.AMPEL,$=s=>document.querySelector(s);
+const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
 const C={g:{n:'Grün',bg:'var(--g)',fg:'#fff'},y:{n:'Gelb',bg:'var(--y)',fg:'#1b1500'},r:{n:'Rot',bg:'var(--r)',fg:'#fff'}};
 const PH=[{c:'r',n:'Stillarbeit',t:'Rot: Jeder arbeitet allein und leise.'},{c:'y',n:'Partnerarbeit',t:'Gelb: Flüstern mit dem Nachbarn erlaubt.'},{c:'g',n:'Gruppenarbeit',t:'Grün: Normale Lautstärke, Austausch im Team.'}];
 
-let room=A.store('troom'); if(!room){room=A.code(6);A.store('troom',room)}
-let round=A.store('tround'); if(!round){round=String(Date.now());A.store('tround',round)}
-let votes={}, conn=null, phase=null;
+/* ---- Klassen (mit Übernahme der bisherigen Einzelklasse) ---- */
+let classes=A.store('classes');
+if(!Array.isArray(classes)||!classes.length){
+  const oldRoom=A.store('troom')||A.code(6),oldRound=A.store('tround')||String(Date.now());
+  classes=[{id:A.code(8),name:'Meine Klasse',room:oldRoom,round:{id:oldRound,q:'',open:true},hist:[]}];
+}
+let cur=A.store('curclass');if(!classes.some(c=>c.id===cur))cur=classes[0].id;
+function cls(){return classes.find(c=>c.id===cur)}
+function save(){A.store('classes',classes);A.store('curclass',cur)}
+save();
+
+let votes={},seen=new Set(),done=new Set(),conn=null,phase=null,subRoom=null;
 
 /* ---- PIN ---- */
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ampel:'+s));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
@@ -131,7 +271,7 @@ function lockView(){
   const set=!A.store('pinhash');
   $('#locktxt').textContent=set?'Lege einmalig eine PIN für diesen Lehrerbereich fest (mind. 4 Ziffern). Sie wird nur auf diesem Gerät gespeichert.':'Bitte PIN eingeben.';
   $('#pin2').hidden=!set;$('#lockbtn').textContent=set?'PIN festlegen':'Entsperren';
-  $('#v-lock').hidden=false;$('#v-main').hidden=true;$('#pin').value='';$('#pin2').value='';$('#pin').focus();
+  $('#v-lock').hidden=false;$('#v-main').hidden=true;$('#pin').focus();
 }
 $('#lockform').addEventListener('submit',async e=>{
   e.preventDefault();const p=$('#pin').value.trim(),saved=A.store('pinhash');$('#err').textContent='';
@@ -145,83 +285,201 @@ $('#lockform').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>{try{sessionStorage.removeItem('ampel-open')}catch(e){}location.reload()});
 
-/* ---- Hauptansicht ---- */
+/* ---- Verbindung ---- */
 function status(s,t){const e=$('#status');e.dataset.s=s;e.querySelector('span').textContent=t}
-function topic(){return A.PREFIX+'/'+room}
-function lamp(c){document.querySelectorAll('.lamp').forEach(l=>l.classList.toggle('lit',l.dataset.c===c))}
-
-function main(){
-  $('#v-lock').hidden=true;$('#v-main').hidden=false;
-  showJoin();draw();
-  if(!conn)conn=A.connect(onConn,status);
+function T(room){return A.PREFIX+'/'+(room||cls().room)}
+function client(){const c=conn&&conn.client;return c&&c.connected?c:null}
+function pubRound(){const c=client();if(c)c.publish(T()+'/round',JSON.stringify(cls().round),{retain:true,qos:1})}
+function subscribeRoom(){
+  const c=client();if(!c)return;
+  if(subRoom&&subRoom!==cls().room){try{c.unsubscribe(T(subRoom)+'/s/+')}catch(e){}}
+  subRoom=cls().room;c.subscribe(T()+'/s/+');pubRound();
 }
 function onConn(c){
-  c.publish(topic()+'/round',round,{retain:true,qos:1});
-  c.subscribe(topic()+'/s/+');
+  subRoom=null;
   c.removeAllListeners('message');
   c.on('message',(t,m)=>{
-    const sid=t.split('/').pop(),s=String(m);
+    const parts=t.split('/');if(parts[1]!==cls().room||parts[2]!=='s')return;
+    const sid=parts[3],s=String(m);seen.add(sid);
     if(!s){delete votes[sid];draw();return}
-    try{const v=JSON.parse(s);if(v.r===round&&C[v.c])votes[sid]=v.c;else delete votes[sid]}catch(e){}
+    const v=A.json(s);
+    if(v&&v.r===cls().round.id&&C[v.c])votes[sid]=v;else delete votes[sid];
     draw();
   });
+  subscribeRoom();
 }
-function draw(){
-  const n={g:0,y:0,r:0};Object.values(votes).forEach(c=>n[c]++);
-  const tot=n.g+n.y+n.r;
-  $('#rows').innerHTML=['g','y','r'].map(k=>{
-    const p=tot?Math.round(n[k]/tot*100):0;
-    return `<div class="row"><label>${C[k].n}</label><div class="bar"><i style="width:${p}%;background:${C[k].bg}"></i><em style="color:${p>30?C[k].fg:'inherit'}">${n[k]} · ${p} %</em></div></div>`;
-  }).join('');
-  $('#count').textContent=tot===1?'1 Stimme':tot+' Stimmen';
-  if(phase)return;
-  let v='Warte auf Stimmen',c=null;
-  if(tot){
-    if(n.r/tot>=.25){v='Nochmal erklären';c='r'}
-    else if((n.y+n.r)/tot>=.4){v='Übungsphase mit Hilfe';c='y'}
-    else{v='Weiter im Stoff';c='g'}
-  }
-  $('#verdict').textContent=v;lamp(c);
+function main(){
+  $('#v-lock').hidden=true;$('#v-main').hidden=false;
+  renderClasses();showJoin();renderHist();draw();
+  const sv=A.store('tserver')||{};$('#surl').value=sv.url||'';$('#suser').value=sv.user||'';$('#spass').value=sv.pass||'';
+  if(!conn)conn=A.connect(onConn,status,sv.url?{brokers:[sv.url],username:sv.user||'',password:sv.pass||''}:{username:'',password:''});
 }
-function newRound(){
-  const c=conn&&conn.client;
-  if(c&&c.connected)Object.keys(votes).forEach(sid=>c.publish(topic()+'/s/'+sid,'',{retain:true}));
-  votes={};round=String(Date.now());A.store('tround',round);
-  if(c&&c.connected)c.publish(topic()+'/round',round,{retain:true,qos:1});
-  draw();
-}
-$('#reset').addEventListener('click',()=>{phase=null;document.querySelectorAll('#ph button').forEach(x=>x.setAttribute('aria-pressed','false'));$('#phtext').textContent='';newRound()});
 
-function showJoin(){
-  const url=new URL('index.html?raum='+room,location.href).href;
-  $('#code').textContent=room;$('#url').textContent=url;
-  const q=$('#qr');q.innerHTML='';
-  if(window.QRCode){new QRCode(q,{text:url,width:360,height:360,correctLevel:QRCode.CorrectLevel.M})}
-  else q.textContent='QR-Code braucht Internet';
-  const q2=$('#qr2');q2.innerHTML='';$('#code2').textContent='Raumcode: '+room;
-  if(window.QRCode)new QRCode(q2,{text:url,width:800,height:800,correctLevel:QRCode.CorrectLevel.M});
+/* ---- Runden ---- */
+function tally(){const n={g:0,y:0,r:0};Object.values(votes).forEach(v=>n[v.c]++);return n}
+function noteList(){
+  const m=new Map();
+  Object.values(votes).forEach(v=>{if(v.c==='g'||!v.n)return;const k=String(v.n).trim().toLowerCase();if(!k)return;const e=m.get(k)||{t:String(v.n).trim(),k:0};e.k++;m.set(k,e)});
+  return [...m.values()].sort((a,b)=>b.k-a.k);
 }
-$('#showqr').addEventListener('click',()=>{$('#qrbig').classList.add('on');try{const p=document.documentElement.requestFullscreen?.();p&&p.catch(()=>{})}catch(e){}});
-$('#closeqr').addEventListener('click',()=>{$('#qrbig').classList.remove('on');try{if(document.fullscreenElement){const p=document.exitFullscreen();p&&p.catch(()=>{})}}catch(e){}});
-let armed=false;
-$('#newroom').addEventListener('click',()=>{
-  const b=$('#newroom');
-  if(!armed){armed=true;b.textContent='Sicher? Alle Schüler müssen neu beitreten – nochmal tippen';setTimeout(()=>{armed=false;b.textContent='Neuen Raumcode erzeugen'},5000);return}
-  armed=false;b.textContent='Neuen Raumcode erzeugen';
-  newRound();
-  const c=conn&&conn.client;try{c&&c.unsubscribe(topic()+'/s/+')}catch(e){}
-  room=A.code(6);A.store('troom',room);showJoin();
-  if(c&&c.connected)onConn(c);
+function saveHistory(){
+  const n=tally(),tot=n.g+n.y+n.r;if(!tot)return;
+  const c=cls(),r=c.round,e={id:r.id,t:Date.now(),q:r.q,n,notes:noteList().slice(0,5).map(x=>[x.t,x.k])};
+  const i=c.hist.findIndex(h=>h.id===r.id);if(i>=0)c.hist[i]=e;else c.hist.unshift(e);
+  c.hist=c.hist.slice(0,300);save();renderHist();
+}
+function newRound(q){
+  saveHistory();
+  const c=client();if(c)seen.forEach(sid=>c.publish(T()+'/s/'+sid,'',{retain:true}));
+  votes={};seen=new Set();done=new Set();
+  cls().round={id:String(Date.now()),q:q||'',open:true};save();pubRound();draw();
+}
+$('#qform').addEventListener('submit',e=>{e.preventDefault();newRound($('#qin').value.trim());$('#qin').value=''});
+$('#toggle').addEventListener('click',()=>{
+  const r=cls().round;r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
 });
 
-document.querySelectorAll('.lamp').forEach(l=>l.addEventListener('click',()=>lamp(l.dataset.c)));
+function verdict(n){
+  const tot=n.g+n.y+n.r;
+  if(!tot)return['Warte auf Stimmen',null];
+  if(n.r/tot>=.25)return['Nochmal erklären','r'];
+  if((n.y+n.r)/tot>=.4)return['Übungsphase mit Hilfe','y'];
+  return['Weiter im Stoff','g'];
+}
+function lamp(c){$$('.lamp').forEach(l=>l.classList.toggle('lit',l.dataset.c===c))}
+function bars(n){
+  const tot=n.g+n.y+n.r;
+  return['g','y','r'].map(k=>{const p=tot?Math.round(n[k]/tot*100):0;
+    return `<div class="row"><label>${C[k].n}</label><div class="bar"><i style="width:${p}%;background:${C[k].bg}"></i><em style="color:${p>30?C[k].fg:'inherit'}">${n[k]} · ${p} %</em></div></div>`}).join('');
+}
+function draw(){
+  const n=tally(),tot=n.g+n.y+n.r,r=cls().round;
+  $('#rows').innerHTML=bars(n);$('#brows').innerHTML=bars(n);
+  $('#count').textContent=tot===1?'1 Stimme':tot+' Stimmen';
+  $('#curq').textContent=r.q?'Frage: '+r.q:'Ohne Frage';
+  const st=$('#state');st.textContent=r.open?'Abstimmung offen':'Abstimmung geschlossen';st.className='state '+(r.open?'open':'shut');
+  $('#toggle').textContent=r.open?'Abstimmung schließen':'Wieder öffnen';
+  $('#bq').textContent=r.q;$('#bstate').textContent=(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
+  let [v,c]=verdict(n);
+  if(phase){v=phase.n;c=phase.c}
+  $('#verdict').textContent=v;$('#bv').textContent=v;lamp(c);
+  /* Unklar */
+  const nl=noteList();
+  $('#notes').innerHTML=nl.length?nl.map(x=>`<li>${E(x.t)}<b>${x.k}×</b></li>`).join(''):'<p class="empty">Noch keine Stichworte.</p>';
+  /* Hilfe */
+  const q=Object.entries(votes).filter(([s,v])=>v.h&&v.c!=='g'&&!done.has(s)).sort((a,b)=>(a[1].t||0)-(b[1].t||0));
+  $('#queue').innerHTML=q.length?q.map(([s,v],i)=>`<li><span class="dot ${v.c==='r'?'r':'y'}"></span><span><b style="margin:0">${i+1}.</b> ${E(v.p||'ohne Platzangabe')}${v.n?' – '+E(v.n):''}</span><button class="ghost" data-done="${E(s)}" style="margin-left:auto">Erledigt</button></li>`).join(''):'<p class="empty">Niemand wartet gerade.</p>';
+  document.title=q.length?`(${q.length}) Ampel – Lehrkraft`:'Ampel – Lehrkraft';
+}
+$('#queue').addEventListener('click',e=>{const b=e.target.closest('[data-done]');if(b){done.add(b.dataset.done);draw()}});
+$$('#v-main .lamp').forEach(l=>l.addEventListener('click',()=>lamp(l.dataset.c)));
+
+/* ---- Arbeitsphase ---- */
 $('#ph').innerHTML=PH.map((p,i)=>`<button data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
 $('#ph').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const on=b.getAttribute('aria-pressed')!=='true';
-  document.querySelectorAll('#ph button').forEach(x=>x.setAttribute('aria-pressed',on&&x===b));
-  if(on){const p=PH[b.dataset.i];phase=p;lamp(p.c);$('#verdict').textContent=p.n;$('#phtext').textContent=p.t}
-  else{phase=null;$('#phtext').textContent='';draw()}
+  $$('#ph button').forEach(x=>x.setAttribute('aria-pressed',on&&x===b));
+  phase=on?PH[b.dataset.i]:null;$('#phtext').textContent=phase?phase.t:'';draw();
+});
+
+/* ---- Timer ---- */
+let tEnd=0,tLeft=0,tRun=false,tInt=0,actx=null;
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function tShow(){
+  const left=tRun?tEnd-Date.now():tLeft,txt=(tRun||tLeft>0)?fmt(left):(tEnd===-1?'00:00':'');
+  [$('#tdisp'),$('#bt')].forEach(el=>{el.textContent=txt;el.classList.toggle('end',tEnd===-1)});
+  if(tRun&&left<=0){tRun=false;tLeft=0;tEnd=-1;clearInterval(tInt);beep();tShow()}
+}
+function beep(){
+  try{if(!actx)return;[0,0.35,0.7].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.3);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.3)})}catch(e){}
+}
+function tStart(ms){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
+  tEnd=Date.now()+ms;tRun=true;clearInterval(tInt);tInt=setInterval(tShow,250);tShow();
+}
+$('#pre').innerHTML=[3,5,10,15,20].map(m=>`<button data-m="${m}">${m} min</button>`).join('');
+$('#pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tStart(b.dataset.m*60000)});
+$('#tstart').addEventListener('click',()=>{
+  if(!tRun&&tLeft>0){tStart(tLeft);tLeft=0;return}
+  const m=Number($('#tmin').value);if(m>0)tStart(Math.min(m,180)*60000);
+});
+$('#tpause').addEventListener('click',()=>{if(tRun){tLeft=tEnd-Date.now();tRun=false;clearInterval(tInt);tShow()}});
+$('#tstop').addEventListener('click',()=>{tRun=false;tLeft=0;tEnd=0;clearInterval(tInt);tShow()});
+
+/* ---- QR / Beamer ---- */
+function joinUrl(){return new URL('index.html?raum='+cls().room,location.href).href}
+function showJoin(){
+  const url=joinUrl();
+  $('#code').textContent=cls().room;$('#url').textContent=url;$('#code2').textContent='Raumcode: '+cls().room;
+  [['#qr',340],['#qr2',800]].forEach(([s,w])=>{const q=$(s);q.innerHTML='';
+    if(window.QRCode)new QRCode(q,{text:url,width:w,height:w,correctLevel:QRCode.CorrectLevel.M});else q.textContent='QR-Code braucht Internet'});
+}
+function openOv(id){$(id).classList.add('on');try{const p=document.documentElement.requestFullscreen?.();p&&p.catch(()=>{})}catch(e){}}
+function closeOv(){$$('.overlay').forEach(o=>o.classList.remove('on'));try{if(document.fullscreenElement){const p=document.exitFullscreen();p&&p.catch(()=>{})}}catch(e){}}
+$('#showqr').addEventListener('click',()=>openOv('#qrbig'));
+$('#showbeam').addEventListener('click',()=>openOv('#beam'));
+$$('[data-close]').forEach(b=>b.addEventListener('click',closeOv));
+addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
+
+/* ---- Zweifach-Tippen zum Bestätigen ---- */
+function twice(btn,ask,fn){
+  if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.label;fn();return}
+  btn.dataset.label=btn.textContent;btn.dataset.armed='1';btn.textContent=ask;
+  setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.label}},4000);
+}
+
+/* ---- Verlauf ---- */
+const dfmt=t=>new Date(t).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function renderHist(){
+  const h=cls().hist;
+  $('#hist').innerHTML=h.length?h.map(e=>`<li><span><b style="margin:0">${E(e.q||'Ohne Frage')}</b><br><small>${E(dfmt(e.t))}${e.notes&&e.notes.length?' · unklar: '+e.notes.map(([t,k])=>E(t)+(k>1?' ('+k+')':'')).join(', '):''}</small></span><span class="mini"><span><i class="dot g"></i>${e.n.g}</span><span><i class="dot y"></i>${e.n.y}</span><span><i class="dot r"></i>${e.n.r}</span></span></li>`).join(''):'<p class="empty">Noch keine abgeschlossenen Runden.</p>';
+}
+$('#hcopy').addEventListener('click',async()=>{
+  const c=cls(),txt='Ampel-Verlauf – '+c.name+'\n\n'+c.hist.map(e=>`${dfmt(e.t)} | ${e.q||'Ohne Frage'} | Grün ${e.n.g}, Gelb ${e.n.y}, Rot ${e.n.r}${e.notes&&e.notes.length?' | unklar: '+e.notes.map(([t,k])=>t+(k>1?' ('+k+')':'')).join(', '):''}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('#hmsg').textContent='Kopiert.'}
+  catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');$('#hmsg').textContent='Kopiert.'}catch(x){$('#hmsg').textContent='Kopieren nicht möglich.'}ta.remove()}
+  setTimeout(()=>$('#hmsg').textContent='',2500);
+});
+$('#hclear').addEventListener('click',e=>twice(e.currentTarget,'Wirklich löschen?',()=>{cls().hist=[];save();renderHist()}));
+
+/* ---- Klassen verwalten ---- */
+function renderClasses(){
+  $('#clsel').innerHTML=classes.map(c=>`<option value="${E(c.id)}"${c.id===cur?' selected':''}>${E(c.name)}</option>`).join('');
+  $('#clist').innerHTML=classes.map(c=>`<li data-id="${E(c.id)}"><input class="in" value="${E(c.name)}" maxlength="30" aria-label="Name der Klasse"><code>${E(c.room)}</code>${classes.length>1?'<button class="ghost" data-del>Löschen</button>':''}</li>`).join('');
+}
+function switchClass(id){
+  if(id===cur)return;
+  saveHistory();votes={};seen=new Set();done=new Set();cur=id;save();
+  renderClasses();showJoin();renderHist();subscribeRoom();draw();
+}
+$('#clsel').addEventListener('change',e=>switchClass(e.target.value));
+$('#clist').addEventListener('change',e=>{
+  const li=e.target.closest('li');if(!li||!e.target.matches('input'))return;
+  const c=classes.find(x=>x.id===li.dataset.id);if(c){c.name=e.target.value.trim()||c.name;save();renderClasses()}
+});
+$('#clist').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;const id=b.closest('li').dataset.id;
+  twice(b,'Wirklich?',()=>{
+    classes=classes.filter(c=>c.id!==id);
+    if(cur===id){cur=null;switchClass(classes[0].id)}else{save();renderClasses()}
+  });
+});
+$('#cadd').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('#cname').value.trim();if(!name)return;
+  const c={id:A.code(8),name,room:A.code(6),round:{id:String(Date.now()),q:'',open:true},hist:[]};
+  classes.push(c);$('#cname').value='';save();switchClass(c.id);
+});
+
+/* ---- Server ---- */
+$('#srv').addEventListener('submit',e=>{
+  e.preventDefault();
+  const sv={url:$('#surl').value.trim(),user:$('#suser').value.trim(),pass:$('#spass').value};
+  if(sv.url&&!/^wss:\/\//.test(sv.url)){$('#smsg').textContent='Die Adresse muss mit wss:// beginnen.';return}
+  A.store('tserver',sv.url?sv:null);$('#smsg').textContent='Gespeichert, verbinde neu …';
+  try{conn&&conn.end()}catch(x){}conn=null;
+  conn=A.connect(onConn,status,sv.url?{brokers:[sv.url],username:sv.user,password:sv.pass}:{username:'',password:''});
+  setTimeout(()=>$('#smsg').textContent='',3000);
 });
 
 let open=false;try{open=sessionStorage.getItem('ampel-open')==='1'}catch(e){}
