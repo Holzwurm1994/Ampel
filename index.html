@@ -30,6 +30,14 @@
 .full small{opacity:.85;font-size:15px;margin-top:20px}
 @keyframes pop{from{opacity:0;transform:scale(.97)}}
 .join{display:grid;gap:12px;justify-items:start}
+.or{color:var(--mute);font-size:14px;margin:18px 0 10px}
+.scan{position:fixed;inset:0;z-index:10;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));color:#fff;text-align:center}
+.scan.on{display:flex}
+.cam{position:relative;width:min(86vw,420px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#111}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam::after{content:"";position:absolute;inset:14%;border:4px solid #fff;border-radius:16px;box-shadow:0 0 0 999px #0006}
+.scan p{margin:0;font-weight:700}
+.scan .ghost{color:#fff;border-color:#fff6}
 .room{font-size:14px;color:var(--mute);margin-top:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 </style>
 </head>
@@ -39,6 +47,8 @@
 
   <section id="v-join" hidden>
     <p class="lead">Scanne den QR-Code deiner Lehrkraft oder gib den Raumcode ein.</p>
+    <button class="btn" id="scanbtn" type="button">QR-Code scannen</button>
+    <p class="or">oder Raumcode eingeben:</p>
     <form class="join" id="joinform">
       <input class="field" id="roomin" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="CODE" aria-label="Raumcode">
       <button class="btn" type="submit">Beitreten</button>
@@ -56,6 +66,13 @@
     <p class="sent" id="sent"></p>
     <div class="room"><span id="roomlbl"></span><button class="ghost" id="leave">Raum wechseln</button></div>
   </section>
+</div>
+
+<div class="scan" id="scan" role="dialog" aria-label="QR-Code scannen">
+  <p>Halte die Kamera auf den QR-Code</p>
+  <div class="cam"><video id="video" playsinline muted></video></div>
+  <p id="scanmsg" style="font-weight:400;opacity:.85;min-height:1.5em"></p>
+  <button class="ghost" id="scanclose">Abbrechen</button>
 </div>
 
 <button class="full" id="full" aria-label="Zurück zur Auswahl"><span class="big" id="fs"></span><span class="word" id="fw"></span><small>Tippen zum Zurückgehen</small></button>
@@ -117,6 +134,56 @@ $('#leave').addEventListener('click',()=>{
   conn=null;room='';round=null;choice=null;mark();A.store('room',null);
   history.replaceState(null,'',location.pathname);$('#sent').textContent='';show();
 });
+
+/* ---- QR-Code scannen ---- */
+let stream=null,loop=0,detector=null;
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+function loadJsQR(){return new Promise((ok,no)=>{if(window.jsQR)return ok();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function roomFrom(txt){
+  try{const u=new URL(txt);const r=A.cleanRoom(u.searchParams.get('raum'));if(r)return r}catch(e){}
+  const r=A.cleanRoom(txt);return r.length>=4&&r.length<=8?r:'';
+}
+function stopScan(){
+  cancelAnimationFrame(loop);
+  try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}
+  stream=null;$('#scan').classList.remove('on');
+}
+async function startScan(){
+  $('#scanmsg').textContent='Kamera wird gestartet …';$('#scan').classList.add('on');
+  try{
+    if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}}
+    if(!detector)await loadJsQR();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const v=$('#video');v.srcObject=stream;await v.play();
+    $('#scanmsg').textContent='';
+    tick();
+  }catch(e){
+    $('#scanmsg').textContent=e&&e.name==='NotAllowedError'?'Kein Kamerazugriff erlaubt. Bitte in den Einstellungen erlauben oder den Code eintippen.':'Kamera konnte nicht gestartet werden. Bitte den Raumcode eintippen.';
+  }
+}
+async function tick(){
+  if(!stream)return;
+  const v=$('#video');let txt='';
+  if(v.readyState>=2){
+    try{
+      if(detector){const c=await detector.detect(v);if(c[0])txt=c[0].rawValue}
+      else{
+        const w=v.videoWidth,h=v.videoHeight,sc=Math.min(1,640/Math.max(w,h));
+        cv.width=w*sc;cv.height=h*sc;cx.drawImage(v,0,0,cv.width,cv.height);
+        const d=cx.getImageData(0,0,cv.width,cv.height),c=window.jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});
+        if(c)txt=c.data;
+      }
+    }catch(e){}
+  }
+  if(txt){
+    const r=roomFrom(txt);
+    if(r){stopScan();room=r;show();return}
+    $('#scanmsg').textContent='Das ist kein Ampel-QR-Code.';
+  }
+  loop=requestAnimationFrame(tick);
+}
+$('#scanbtn').addEventListener('click',startScan);
+$('#scanclose').addEventListener('click',stopScan);
 
 show();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
