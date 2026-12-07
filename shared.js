@@ -69,9 +69,11 @@ window.AMPEL = (() => {
     function start() {
       if (stopped) return;
       if (!window.mqtt) { ensureMqtt(); onStatus('offline', 'Lade …'); setTimeout(start, 1500); return; }
-      clients = list.map(url => {
-        const o = { clientId: 'ampel_' + code(10), clean: true, keepalive: 20, reconnectPeriod: 2000, connectTimeout: 10000, resubscribe: true };
-        if (user) { o.username = user; o.password = pass || ''; }
+      clients = list.map(b => {
+        const url = typeof b === 'string' ? b : b.url;
+        const o = { clientId: 'ampel_' + code(10), clean: true, keepalive: 20, reconnectPeriod: 3000, connectTimeout: 10000, resubscribe: true };
+        if (typeof b === 'object' && b.username) { o.username = b.username; o.password = b.password || ''; }
+        else if (user) { o.username = user; o.password = pass || ''; }
         const c = mqtt.connect(url, o);
         c.on('connect', () => { authFail = false; report(); try { onConnect(facade); } catch (e) {} });
         c.on('reconnect', report);
