@@ -58,6 +58,13 @@
 .grp{margin-bottom:14px}
 .grp h4{margin:0 0 8px;font-size:16px}
 .grp .cards{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.sh{font-size:18px;margin:0 0 10px}
+.pick.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pick.compact button{flex-direction:column;justify-content:center;min-height:76px;padding:10px 6px;gap:6px;text-align:center;border-radius:14px}
+.pick.compact span{display:none}
+.pick.compact .sym{width:34px;height:34px;font-size:20px}
+.pick.compact b{font-size:16px}
+#uiK{margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--line)}
 .room{font-size:14px;color:var(--mute);margin-top:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .scan{position:fixed;inset:0;z-index:10;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));color:#fff;text-align:center}
 .scan.on{display:flex}
@@ -84,9 +91,10 @@
 
   <section id="v-vote" hidden>
     <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
+    <div id="uiA">
+    <h2 class="sh" id="ah" hidden>Ampel</h2>
     <p class="q" id="q"></p>
     <p class="closed" id="closed" hidden>Die Abstimmung ist gerade geschlossen. Warte auf die nächste Runde.</p>
-    <div id="uiA">
     <div class="pick">
       <button class="pg" data-c="g"><i class="sym">✓</i><div><b>Grün</b><span>Hab ich verstanden, ich komme weiter.</span></div></button>
       <button class="py" data-c="y"><i class="sym">?</i><div><b>Gelb</b><span>Bin unsicher, bräuchte noch etwas Hilfe.</span></div></button>
@@ -107,6 +115,9 @@
     </div>
 
     <div id="uiK" hidden>
+      <h2 class="sh">Kartenabfrage</h2>
+      <p class="q" id="kqq"></p>
+      <p class="closed" id="kclosed" hidden>Die Kartenabfrage ist geschlossen. Du kannst keine Karten mehr schicken.</p>
       <form class="kform" id="kform">
         <textarea id="ktext" maxlength="200" placeholder="Deine Idee, eine pro Karte" aria-label="Text der Karte"></textarea>
         <div class="krow">
@@ -133,7 +144,7 @@
 
 <button class="full" id="full" aria-label="Zurück zur Auswahl"><span class="big" id="fs"></span><span class="word" id="fw"></span><small>Tippen zum Zurückgehen</small></button>
 
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="config.js"></script>
 <script src="shared.js"></script>
 <script>
@@ -142,7 +153,7 @@ const A=window.AMPEL, $=s=>document.querySelector(s);
 const C={g:{n:'Grün',s:'✓',bg:'var(--g)',fg:'#fff'},y:{n:'Gelb',s:'?',bg:'var(--y)',fg:'#1b1500'},r:{n:'Rot',s:'!',bg:'var(--r)',fg:'#fff'}};
 let id=A.store('sid'); if(!id){id=A.code(12);A.store('sid',id)}
 let room=A.cleanRoom(new URLSearchParams(location.search).get('raum'))||A.store('room')||'';
-let round=null, choice=null, conn=null, wl=null, extra={n:'',h:false,p:A.store('place')||''};
+let round=null, kround=null, choice=null, conn=null, wl=null, extra={n:'',h:false,p:A.store('place')||''};
 
 function show(){
   $('#v-join').hidden=!!room; $('#v-vote').hidden=!room;
@@ -153,32 +164,37 @@ function topic(){return A.PREFIX+'/'+room}
 
 function parseRound(m){
   const s=String(m),j=A.json(s);
-  if(j&&typeof j==='object')return{id:String(j.id),q:String(j.q||''),open:j.open!==false,mode:j.mode==='karten'?'karten':'ampel',share:!!j.share};
-  return{id:s,q:'',open:true,mode:'ampel'};
+  if(j&&typeof j==='object')return{id:String(j.id),q:String(j.q||''),open:j.open!==false,share:!!j.share};
+  return s?{id:s,q:'',open:true}:null;
 }
 function applyRound(){
-  const open=!round||round.open;
+  const open=!round||round.open,K=!!kround,kopen=K&&kround.open;
   $('#q').textContent=round?round.q:'';
   $('#closed').hidden=open;
   document.querySelectorAll('.pick button').forEach(b=>b.disabled=!open);
-  const K=round&&round.mode==='karten';
-  $('#uiA').hidden=K;$('#uiK').hidden=!K;
-  $('#closed').textContent=K?'Die Kartenabfrage ist geschlossen. Du kannst keine Karten mehr schicken.':'Die Abstimmung ist gerade geschlossen. Warte auf die nächste Runde.';
-  $('#ktext').disabled=!open||mine.length>=MAXK;$('#ksend').disabled=!open||mine.length>=MAXK;
+  $('#uiK').hidden=!K;$('#ah').hidden=!K;
+  document.querySelector('.pick').classList.toggle('compact',K);
+  if(K&&$('#uiK').nextElementSibling!==$('#uiA'))$('#uiA').before($('#uiK'));
+  $('#kqq').textContent=K?kround.q:'';$('#kclosed').hidden=!K||kopen;
+  $('#ktext').disabled=!kopen||mine.length>=MAXK;$('#ksend').disabled=!kopen||mine.length>=MAXK;
   renderMine();
   $('#extra').hidden=!open||!(choice==='y'||choice==='r');
 }
 function onConn(c){
-  c.subscribe(topic()+'/round');c.subscribe(topic()+'/board');
+  c.subscribe(topic()+'/round');c.subscribe(topic()+'/kround');c.subscribe(topic()+'/board');
   c.removeAllListeners('message');
   c.on('message',(t,m)=>{
     if(t===topic()+'/board'){renderBoard(A.json(String(m)));return}
+    if(t===topic()+'/kround'){
+      const j=A.json(String(m)),k=j&&j.id?{id:String(j.id),q:String(j.q||''),open:j.open!==false,share:!!j.share}:null;
+      if(kround&&(!k||k.id!==kround.id)){mine=[];A.store('mycards',null);$('#ksent').textContent='';renderBoard(null);if(k)try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}}
+      kround=k;applyRound();return;
+    }
     if(t!==topic()+'/round')return;
-    const r=parseRound(m);
+    const r=parseRound(m);if(!r)return;
     if(round&&r.id!==round.id){ /* neue Runde */
       choice=null;extra.n='';extra.h=false;$('#note').value='';$('#help').checked=false;$('#placewrap').hidden=true;
       mark();$('#sent').textContent='Neue Runde – bitte neu wählen.';
-      mine=[];A.store('mycards',null);$('#ksent').textContent='';renderBoard(null);
       try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
     }
     round=r;applyRound();
@@ -223,23 +239,23 @@ $('#extra').addEventListener('submit',e=>{
 /* ---- Kartenabfrage ---- */
 const KC={gelb:'#fff3a6',blau:'#cfe6ff',gruen:'#cdf3d2',rosa:'#ffd6e4'},KN={gelb:'Gelb',blau:'Blau',gruen:'Grün',rosa:'Rosa'},MAXK=10;
 let mine=[],kcol=A.store('kcol')||'gelb';
-function loadMine(){const m=A.store('mycards');mine=(m&&round&&m.r===round.id&&m.room===room&&m.sid===id)?m.cards:[]}
-function saveMine(){A.store('mycards',{r:round?round.id:'0',room,sid:id,cards:mine})}
+function loadMine(){const m=A.store('mycards');mine=(m&&kround&&m.r===kround.id&&m.room===room&&m.sid===id)?m.cards:[]}
+function saveMine(){A.store('mycards',{r:kround?kround.id:'0',room,sid:id,cards:mine})}
 $('#kcols').innerHTML=Object.keys(KC).map(k=>`<label title="${KN[k]}"><input type="radio" name="kc" value="${k}"${k===kcol?' checked':''} aria-label="${KN[k]}"><span style="background:${KC[k]}"></span></label>`).join('');
 function setCol(){$('#ktext').style.setProperty('--kc',KC[kcol])}setCol();
 $('#kcols').addEventListener('change',e=>{kcol=e.target.value;A.store('kcol',kcol);setCol()});
 function renderMine(){
-  if(round&&mine.length===0)loadMine();
+  if(kround&&mine.length===0)loadMine();
   $('#kcount').textContent=mine.length?`${mine.length} von ${MAXK} Karten`:'';
   $('#mine').innerHTML=mine.map(k=>`<li><div class="kc" style="background:${KC[k.col]||KC.gelb}">${A.esc(k.text)}</div><button class="ghost" data-cid="${A.esc(k.cid)}" type="button">Zurückziehen</button></li>`).join('');
 }
 $('#kform').addEventListener('submit',e=>{
   e.preventDefault();
   const text=$('#ktext').value.trim().slice(0,200),c=conn&&conn.client;
-  if(!text||!round||!round.open||mine.length>=MAXK)return;
+  if(!text||!kround||!kround.open||mine.length>=MAXK)return;
   if(!c||!c.connected){$('#ksent').textContent='Noch nicht verbunden – bitte gleich nochmal.';return}
   const k={cid:A.code(6),text,col:kcol};
-  c.publish(topic()+'/k/'+id+'/'+k.cid,JSON.stringify({r:round.id,text,col:kcol,t:Date.now()}),{retain:true,qos:1});
+  c.publish(topic()+'/k/'+id+'/'+k.cid,JSON.stringify({r:kround.id,text,col:kcol,t:Date.now()}),{retain:true,qos:1});
   mine.push(k);saveMine();$('#ktext').value='';$('#ksent').textContent='Karte abgeschickt.';
   try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
   applyRound();$('#ktext').focus();
@@ -250,7 +266,7 @@ $('#mine').addEventListener('click',e=>{
   mine=mine.filter(k=>k.cid!==b.dataset.cid);saveMine();applyRound();
 });
 function renderBoard(b){
-  const ok=b&&round&&b.r===round.id&&Array.isArray(b.groups);
+  const ok=b&&kround&&b.r===kround.id&&Array.isArray(b.groups);
   $('#res').hidden=!ok;if(!ok){$('#resb').innerHTML='';return}
   $('#resb').innerHTML=b.groups.filter(g=>g.cards&&g.cards.length).map(g=>`<div class="grp"><h4>${A.esc(g.title)}</h4><div class="cards">${g.cards.map(k=>`<div class="kc" style="background:${KC[k.col]||KC.gelb}">${A.esc(k.text)}</div>`).join('')}</div></div>`).join('');
 }
@@ -265,7 +281,7 @@ function leaveRoom(){
   try{if(c&&c.connected){c.publish(topic()+'/s/'+id,'',{retain:true});mine.forEach(k=>c.publish(topic()+'/k/'+id+'/'+k.cid,'',{retain:true}))}}catch(e){}
   mine=[];A.store('mycards',null);
   try{conn&&conn.end()}catch(e){}
-  conn=null;room='';round=null;choice=null;mark();A.store('room',null);
+  conn=null;room='';round=null;kround=null;choice=null;mark();A.store('room',null);
   history.replaceState(null,'',location.pathname);$('#sent').textContent='';$('#q').textContent='';
 }
 function joinRoom(r){if(r===room)return;if(room)leaveRoom();room=r;show()}

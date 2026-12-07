@@ -193,6 +193,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
               <div class="btns">
                 <button class="btn" type="submit">Kartenabfrage starten</button>
                 <button class="ghost" type="button" id="ktoggle">Abfrage schließen</button>
+                <button class="ghost" type="button" id="kend">Beenden</button>
                 <span class="state" id="kstate"></span>
               </div>
               <label class="chk2"><input type="checkbox" id="kshare"> Ergebnis auf den Schüler-Handys anzeigen</label>
@@ -302,7 +303,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="bt" id="bt"></div>
 </div>
 
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
 <script src="shared.js"></script>
@@ -318,7 +319,12 @@ if(!Array.isArray(classes)||!classes.length){
   const oldRoom=A.store('troom')||A.code(6),oldRound=A.store('tround')||String(Date.now());
   classes=[{id:A.code(8),name:'Meine Klasse',room:oldRoom,round:{id:oldRound,q:'',open:true},hist:[]}];
 }
-classes.forEach(c=>{c.round.mode=c.round.mode==='karten'?'karten':'ampel';c.board=c.board||{r:c.round.id,groups:[],assign:{},hidden:[]}});
+classes.forEach(c=>{
+  if(c.round.mode==='karten'){c.kround={id:c.round.id,q:c.round.q,open:c.round.open,share:!!c.round.share};c.round={id:String(Date.now()),q:'',open:true}}
+  delete c.round.mode;delete c.round.share;
+  if(c.kround===undefined)c.kround=null;
+  c.board=c.board||{r:c.kround?c.kround.id:'',groups:[],assign:{},hidden:[]};
+});
 let cur=A.store('curclass');if(!classes.some(c=>c.id===cur))cur=classes[0].id;
 function cls(){return classes.find(c=>c.id===cur)}
 function save(){A.store('classes',classes);A.store('curclass',cur)}
@@ -351,12 +357,13 @@ $('#logout').addEventListener('click',()=>{try{sessionStorage.removeItem('ampel-
 function status(s,t){const e=$('#status');e.dataset.s=s;e.querySelector('span').textContent=t}
 function T(room){return A.PREFIX+'/'+(room||cls().room)}
 function client(){const c=conn&&conn.client;return c&&c.connected?c:null}
-function pubRound(){const c=client();if(c)c.publish(T()+'/round',JSON.stringify(cls().round),{retain:true,qos:1})}
+function pubRound(){const c=client();if(c)c.publish(T()+'/round',JSON.stringify(Object.assign({mode:'ampel'},cls().round)),{retain:true,qos:1})}
+function pubK(){const c=client(),k=cls().kround;if(c)c.publish(T()+'/kround',k?JSON.stringify(k):'',{retain:true,qos:1})}
 function subscribeRoom(){
   const c=client();if(!c)return;
   if(subRoom&&subRoom!==cls().room){try{c.unsubscribe(T(subRoom)+'/s/+')}catch(e){}}
   if(subRoom&&subRoom!==cls().room){try{c.unsubscribe(T(subRoom)+'/k/+/+')}catch(e){}}
-  subRoom=cls().room;c.subscribe(T()+'/s/+');c.subscribe(T()+'/k/+/+');pubRound();pubBoard(true);
+  subRoom=cls().room;c.subscribe(T()+'/s/+');c.subscribe(T()+'/k/+/+');pubRound();pubK();pubBoard(true);
 }
 function onConn(c){
   subRoom=null;
@@ -366,7 +373,7 @@ function onConn(c){
     if(parts[2]==='k'&&parts.length===5){
       const key=parts[3]+'/'+parts[4],s=String(m);seenK.add(key);
       const v=s?A.json(s):null;
-      if(v&&v.r===cls().round.id&&cls().round.mode==='karten'&&v.text)cards[key]={key,text:String(v.text).slice(0,200),col:KC[v.col]?v.col:'gelb',t:Number(v.t)||Date.now()};
+      if(v&&cls().kround&&v.r===cls().kround.id&&v.text)cards[key]={key,text:String(v.text).slice(0,200),col:KC[v.col]?v.col:'gelb',t:Number(v.t)||Date.now()};
       else delete cards[key];
       drawCards();return;
     }
@@ -381,7 +388,7 @@ function onConn(c){
 }
 function main(){
   $('#v-lock').hidden=true;$('#v-main').hidden=false;
-  renderClasses();showJoin();renderHist();setTab(cls().round.mode);drawBoard();draw();
+  renderClasses();showJoin();renderHist();setTab(cls().kround?'karten':'ampel');drawBoard();draw();
   const sv=A.store('tserver')||{};$('#surl').value=sv.url||'';$('#suser').value=sv.user||'';$('#spass').value=sv.pass||'';
   if(!conn)conn=A.connect(onConn,status,sv.url?{brokers:[sv.url],username:sv.user||'',password:sv.pass||''}:{username:'',password:''});
 }
@@ -393,34 +400,35 @@ function noteList(){
   Object.values(votes).forEach(v=>{if(v.c==='g'||!v.n)return;const k=String(v.n).trim().toLowerCase();if(!k)return;const e=m.get(k)||{t:String(v.n).trim(),k:0};e.k++;m.set(k,e)});
   return [...m.values()].sort((a,b)=>b.k-a.k);
 }
-function saveHistory(){
-  const c=cls(),r=c.round;let e;
-  if(r.mode==='karten'){
-    const g=groupsOut();if(!g.reduce((a,x)=>a+x.cards.length,0))return;
-    e={id:r.id,t:Date.now(),q:r.q,type:'karten',groups:g.map(x=>({title:x.title,cards:x.cards.map(k=>k.text)}))};
-  }else{
-    const n=tally(),tot=n.g+n.y+n.r;if(!tot)return;
-    e={id:r.id,t:Date.now(),q:r.q,n,notes:noteList().slice(0,5).map(x=>[x.t,x.k])};
-  }
-  const i=c.hist.findIndex(h=>h.id===r.id);if(i>=0)c.hist[i]=e;else c.hist.unshift(e);
-  c.hist=c.hist.slice(0,300);save();renderHist();
+function putHist(e){const c=cls(),i=c.hist.findIndex(h=>h.id===e.id);if(i>=0)c.hist[i]=e;else c.hist.unshift(e);c.hist=c.hist.slice(0,300);save();renderHist()}
+function saveA(){const r=cls().round,n=tally();if(n.g+n.y+n.r)putHist({id:r.id,t:Date.now(),q:r.q,n,notes:noteList().slice(0,5).map(x=>[x.t,x.k])})}
+function saveK(){
+  const r=cls().kround;if(!r)return;const g=groupsOut();if(!g.reduce((a,x)=>a+x.cards.length,0))return;
+  putHist({id:r.id,t:Date.now(),q:r.q,type:'karten',groups:g.map(x=>({title:x.title,cards:x.cards.map(k=>k.text)}))});
 }
-function newRound(q,mode){
-  saveHistory();
-  const c=client();
-  if(c){seen.forEach(sid=>c.publish(T()+'/s/'+sid,'',{retain:true}));seenK.forEach(k=>c.publish(T()+'/k/'+k,'',{retain:true}))}
-  votes={};seen=new Set();done=new Set();cards={};seenK=new Set();
+function saveHistory(){saveA();saveK()}
+function clearK(){const c=client();if(c)seenK.forEach(k=>c.publish(T()+'/k/'+k,'',{retain:true}));cards={};seenK=new Set()}
+function newRound(q){
+  saveA();
+  const c=client();if(c)seen.forEach(sid=>c.publish(T()+'/s/'+sid,'',{retain:true}));
+  votes={};seen=new Set();done=new Set();
+  cls().round={id:String(Date.now()),q:q||'',open:true};save();pubRound();draw();
+}
+function newK(q){
+  saveK();clearK();
   const id=String(Date.now());
-  cls().round={id,q:q||'',open:true,mode:mode||'ampel',share:false};
-  cls().board={r:id,groups:[],assign:{},hidden:[]};
-  save();pubRound();pubBoard(true);setTab(cls().round.mode);draw();drawBoard();
+  cls().kround={id,q:q||'',open:true,share:false};cls().board={r:id,groups:[],assign:{},hidden:[]};
+  save();pubK();pubBoard(true);setTab('karten');drawBoard();draw();
 }
-$('#qform').addEventListener('submit',e=>{e.preventDefault();newRound($('#qin').value.trim(),'ampel');$('#qin').value=''});
-$('#kform').addEventListener('submit',e=>{e.preventDefault();newRound($('#kq').value.trim(),'karten');$('#kq').value=''});
-$('#ktoggle').addEventListener('click',()=>{
-  const r=cls().round;if(r.mode!=='karten')return;r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
-});
-$('#kshare').addEventListener('change',e=>{const r=cls().round;r.share=e.target.checked;save();pubRound();pubBoard(true)});
+function endK(){
+  saveK();clearK();cls().kround=null;cls().board={r:'',groups:[],assign:{},hidden:[]};
+  save();pubK();pubBoard(true);drawBoard();draw();
+}
+$('#qform').addEventListener('submit',e=>{e.preventDefault();newRound($('#qin').value.trim());$('#qin').value=''});
+$('#kform').addEventListener('submit',e=>{e.preventDefault();newK($('#kq').value.trim());$('#kq').value=''});
+$('#ktoggle').addEventListener('click',()=>{const r=cls().kround;if(!r)return;r.open=!r.open;if(!r.open)saveK();save();pubK();draw()});
+$('#kend').addEventListener('click',e=>twice(e.currentTarget,'Wirklich beenden?',endK));
+$('#kshare').addEventListener('change',e=>{const r=cls().kround;if(!r)return;r.share=e.target.checked;save();pubK();pubBoard(true)});
 
 /* ---- Pinnwand ---- */
 function B(){return cls().board}
@@ -435,8 +443,8 @@ function groupsOut(){
 let pbT=0;
 function pubBoard(now){
   clearTimeout(pbT);
-  const go=()=>{const c=client(),r=cls().round;if(!c)return;
-    const msg=(r.mode==='karten'&&r.share)?JSON.stringify({r:r.id,q:r.q,groups:groupsOut().map(g=>({title:g.title,cards:g.cards.map(k=>({text:k.text,col:k.col}))}))}):'';
+  const go=()=>{const c=client(),r=cls().kround;if(!c)return;
+    const msg=(r&&r.share)?JSON.stringify({r:r.id,q:r.q,groups:groupsOut().map(g=>({title:g.title,cards:g.cards.map(k=>({text:k.text,col:k.col}))}))}):'';
     c.publish(T()+'/board',msg,{retain:true,qos:1})};
   if(now)go();else pbT=setTimeout(go,400);
 }
@@ -457,7 +465,7 @@ function drawCards(){
   $('#kcount').textContent=tot===1?'1 Karte':tot+' Karten';
   const u=$('#unhide');u.hidden=!hid;u.textContent=hid+(hid===1?' ausgeblendete Karte zeigen':' ausgeblendete Karten zeigen');
   $('#bboard').innerHTML=groupsOut().filter(g=>g.cards.length).map(g=>`<div class="col"><div class="colh"><b>${E(g.title)}</b><small>${g.cards.length}</small></div><div class="cards">${g.cards.map(k=>cardHtml(k,false)).join('')}</div></div>`).join('')||'<p class="bstate">Noch keine Karten.</p>';
-  if(cls().round.mode==='karten'){draw();pubBoard()}
+  draw();if(cls().kround)pubBoard()
 }
 $('#gadd').addEventListener('submit',e=>{
   e.preventDefault();const t=$('#gname').value.trim()||'Gruppe '+(B().groups.length+1);
@@ -503,14 +511,14 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 function setTab(t){
   tab=t;$('#tabA').hidden=t!=='ampel';$('#tabK').hidden=t!=='karten';$('#v-main .grid').classList.toggle('wide',t==='karten');
   $('#tA').setAttribute('aria-selected',t==='ampel');$('#tK').setAttribute('aria-selected',t==='karten');
-  const m=cls().round.mode;
-  $('#tA').innerHTML='Ampel'+(m==='ampel'?'<span class="live" title="läuft gerade"></span>':'');
-  $('#tK').innerHTML='Kartenabfrage'+(m==='karten'?'<span class="live" title="läuft gerade"></span>':'');
+  const a=cls().round.open,k=!!cls().kround;
+  $('#tA').innerHTML='Ampel'+(a?'<span class="live" title="Abstimmung offen"></span>':'');
+  $('#tK').innerHTML='Kartenabfrage'+(k?'<span class="live" title="läuft gerade"></span>':'');
 }
-$('#tA').addEventListener('click',()=>setTab('ampel'));
-$('#tK').addEventListener('click',()=>setTab('karten'));
+$('#tA').addEventListener('click',()=>{setTab('ampel');draw()});
+$('#tK').addEventListener('click',()=>{setTab('karten');draw()});
 $('#toggle').addEventListener('click',()=>{
-  const r=cls().round;if(r.mode!=='ampel'){newRound('','ampel');return}r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
+  const r=cls().round;r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
 });
 
 function verdict(n){
@@ -531,16 +539,15 @@ function draw(){
   $('#rows').innerHTML=bars(n);$('#brows').innerHTML=bars(n);
   $('#count').textContent=tot===1?'1 Stimme':tot+' Stimmen';
   $('#curq').textContent=r.q?'Frage: '+r.q:'Ohne Frage';
-  const K=r.mode==='karten',st=$('#state'),ks=$('#kstate');
-  st.textContent=K?'Gerade läuft eine Kartenabfrage':(r.open?'Abstimmung offen':'Abstimmung geschlossen');st.className='state '+(K?'':(r.open?'open':'shut'));
-  $('#toggle').textContent=K?'Zur Ampel wechseln':(r.open?'Abstimmung schließen':'Wieder öffnen');
-  ks.textContent=!K?'Keine Kartenabfrage aktiv':(r.open?'Abfrage offen':'Abfrage geschlossen');ks.className='state '+(!K?'':(r.open?'open':'shut'));
-  $('#ktoggle').hidden=!K;$('#ktoggle').textContent=r.open?'Abfrage schließen':'Wieder öffnen';
-  $('#kshare').checked=!!(K&&r.share);$('#kshare').disabled=!K;
+  const kr=cls().kround,K=tab==='karten',st=$('#state'),ks=$('#kstate');
+  st.textContent=r.open?'Abstimmung offen':'Abstimmung geschlossen';st.className='state '+(r.open?'open':'shut');
+  $('#toggle').textContent=r.open?'Abstimmung schließen':'Wieder öffnen';
+  ks.textContent=!kr?'Keine Kartenabfrage aktiv':(kr.open?'Abfrage offen':'Abfrage geschlossen');ks.className='state '+(!kr?'':(kr.open?'open':'shut'));
+  $('#ktoggle').hidden=!kr;$('#kend').hidden=!kr;if(kr)$('#ktoggle').textContent=kr.open?'Abfrage schließen':'Wieder öffnen';
+  $('#kshare').checked=!!(kr&&kr.share);$('#kshare').disabled=!kr;
   $('#bA').hidden=K;$('#bK').hidden=!K;
-  const kn=visibleCards().length;
-  $('#bq').textContent=r.q;$('#bstate').textContent=K?'':(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
-  let [v,c]=K?[kn===1?'1 Karte':kn+' Karten',null]:verdict(n);
+  $('#bq').textContent=K?(kr?kr.q:''):r.q;$('#bstate').textContent=(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
+  let [v,c]=verdict(n);
   if(phase){v=phase.n;c=phase.c}
   $('#verdict').textContent=v;$('#bv').textContent=v;lamp(c);
   /* Unklar */
@@ -549,6 +556,7 @@ function draw(){
   /* Hilfe */
   const q=Object.entries(votes).filter(([s,v])=>v.h&&v.c!=='g'&&!done.has(s)).sort((a,b)=>(a[1].t||0)-(b[1].t||0));
   $('#queue').innerHTML=q.length?q.map(([s,v],i)=>`<li><span class="dot ${v.c==='r'?'r':'y'}"></span><span><b style="margin:0">${i+1}.</b> ${E(v.p||'ohne Platzangabe')}${v.n?' – '+E(v.n):''}</span><button class="ghost" data-done="${E(s)}" style="margin-left:auto">Erledigt</button></li>`).join(''):'<p class="empty">Niemand wartet gerade.</p>';
+  if(tab)setTab(tab);
   document.title=q.length?`(${q.length}) Ampel – Lehrkraft`:'Ampel – Lehrkraft';
 }
 $('#queue').addEventListener('click',e=>{const b=e.target.closest('[data-done]');if(b){done.add(b.dataset.done);draw()}});
@@ -631,7 +639,7 @@ function renderClasses(){
 function switchClass(id){
   if(id===cur)return;
   saveHistory();votes={};seen=new Set();done=new Set();cards={};seenK=new Set();cur=id;save();
-  renderClasses();showJoin();renderHist();subscribeRoom();setTab(cls().round.mode);drawBoard();draw();
+  renderClasses();showJoin();renderHist();subscribeRoom();setTab(cls().kround?'karten':'ampel');drawBoard();draw();
 }
 $('#clsel').addEventListener('change',e=>switchClass(e.target.value));
 $('#clist').addEventListener('change',e=>{
