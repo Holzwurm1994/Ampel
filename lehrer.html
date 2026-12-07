@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -106,11 +106,17 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .kc .kx{position:absolute;top:2px;right:2px;border:0;background:none;width:30px;height:30px;border-radius:8px;color:#0008;font-size:18px;line-height:1}
 .ghostcard{position:fixed;z-index:20;pointer-events:none;transform:rotate(2deg);box-shadow:0 10px 24px #0004;opacity:.95}
 .beam .kq{width:min(1400px,96vw)}
-.beam .board{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-height:72vh;overflow:auto}
-.beam .col{background:#2a2e34}
-.beam .colh b{color:#f2f3f5;font-size:20px}
-.beam .colh small{color:#a3a9b1}
-.beam .kc{font-size:clamp(16px,1.5vw,22px);padding:12px 14px}
+.beam .kq{width:min(1600px,98vw)}
+.cork{max-height:74vh;overflow:auto;border-radius:18px;padding:clamp(16px,2.5vw,34px);background-color:#b98a5a;background-image:radial-gradient(rgba(0,0,0,.10) 1px,transparent 1.6px),radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.6px);background-size:11px 11px,17px 17px;box-shadow:inset 0 0 0 10px #7a5634,inset 0 0 40px rgba(0,0,0,.35);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));align-items:start;gap:clamp(18px,2.5vw,32px);text-align:left}
+.ngrp{min-width:0}
+.ngrp h3{display:inline-block;margin:0 0 14px;padding:6px 14px;border-radius:8px;background:#fdfdfb;color:#1b1b1b;font-size:clamp(18px,1.8vw,26px);box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.ngrp h3 small{font-weight:700;color:#777;margin-left:8px;font-size:.75em}
+.notes{display:flex;flex-wrap:wrap;gap:clamp(14px,1.8vw,26px)}
+.note{position:relative;width:clamp(150px,13vw,230px);min-height:clamp(130px,11vw,200px);padding:clamp(16px,1.4vw,22px) clamp(12px,1.2vw,18px);color:#1b1b1b;font-weight:600;font-size:clamp(16px,1.45vw,23px);line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap;box-shadow:2px 6px 10px rgba(0,0,0,.35),inset 0 -14px 18px -14px rgba(0,0,0,.18);transform:rotate(var(--rot))}
+.note.new{animation:drop .35s ease-out both}
+.note::before{content:"";position:absolute;top:-10px;left:50%;width:60px;height:20px;margin-left:-30px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.15);transform:rotate(calc(var(--rot)*-2))}
+@keyframes drop{from{opacity:0;transform:translateY(-12px) rotate(var(--rot))}}
+.cork .bstate{color:#fff;font-size:22px}
 .close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
 </head>
@@ -299,14 +305,14 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <p class="bstate" id="bstate"></p>
     </div>
   </div>
-  <div class="kq" id="bK" hidden><div class="board" id="bboard"></div></div>
+  <div class="kq" id="bK" hidden><div class="cork" id="bboard"></div></div>
   <div class="bt" id="bt"></div>
 </div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=9"></script>
-<script src="shared.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="shared.js?v=10"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -448,6 +454,12 @@ function pubBoard(now){
     c.publish(T()+'/board',msg,{retain:true,qos:1})};
   if(now)go();else pbT=setTimeout(go,400);
 }
+function beamHtml(){
+  const gs=groupsOut().filter(g=>g.cards.length);
+  if(!gs.length)return '<p class="bstate">Noch keine Karten.</p>';
+  const rot=k=>{let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))|0;return ((Math.abs(h)%9)-4)*0.7};
+  return gs.map(g=>`<section class="ngrp">${gs.length>1||g.id?`<h3>${E(g.title)}<small>${g.cards.length}</small></h3>`:''}<div class="notes">${g.cards.map(k=>`<div class="note${beamSeen.has(k.key)?'':' new'}" style="background:${KC[k.col]};--rot:${rot(k.key)}deg">${E(k.text)}</div>`).join('')}</div></section>`).join('');
+}
 const cardHtml=(k,x)=>`<div class="kc" data-k="${E(k.key)}" style="background:${KC[k.col]}">${E(k.text)}${x?'<button class="kx" data-hide aria-label="Karte ausblenden" title="Ausblenden">×</button>':''}</div>`;
 function drawBoard(){
   const b=B();
@@ -464,7 +476,7 @@ function drawCards(){
   const tot=vis.length,hid=b.hidden.filter(k=>cards[k]).length;
   $('#kcount').textContent=tot===1?'1 Karte':tot+' Karten';
   const u=$('#unhide');u.hidden=!hid;u.textContent=hid+(hid===1?' ausgeblendete Karte zeigen':' ausgeblendete Karten zeigen');
-  $('#bboard').innerHTML=groupsOut().filter(g=>g.cards.length).map(g=>`<div class="col"><div class="colh"><b>${E(g.title)}</b><small>${g.cards.length}</small></div><div class="cards">${g.cards.map(k=>cardHtml(k,false)).join('')}</div></div>`).join('')||'<p class="bstate">Noch keine Karten.</p>';
+  beamUpdate();
   draw();if(cls().kround)pubBoard()
 }
 $('#gadd').addEventListener('submit',e=>{
@@ -472,7 +484,9 @@ $('#gadd').addEventListener('submit',e=>{
   B().groups.push({id:A.code(6),title:t});$('#gname').value='';save();drawBoard();pubBoard();
 });
 $('#board').addEventListener('input',e=>{const id=e.target.dataset.title;if(id==null)return;const g=B().groups.find(x=>x.id===id);if(g){g.title=e.target.value;save();pubBoard();drawCardsBeamerOnly()}});
-function drawCardsBeamerOnly(){$('#bboard').innerHTML=groupsOut().filter(g=>g.cards.length).map(g=>`<div class="col"><div class="colh"><b>${E(g.title)}</b><small>${g.cards.length}</small></div><div class="cards">${g.cards.map(k=>cardHtml(k,false)).join('')}</div></div>`).join('')}
+let lastBeam='',beamSeen=new Set();
+function beamUpdate(){const h=beamHtml();if(h!==lastBeam){lastBeam=h;$('#bboard').innerHTML=h;visibleCards().forEach(k=>beamSeen.add(k.key))}}
+function drawCardsBeamerOnly(){beamUpdate()}
 $('#board').addEventListener('click',e=>{
   const d=e.target.closest('[data-delg]');
   if(d){const id=d.dataset.delg,b=B();b.groups=b.groups.filter(g=>g.id!==id);Object.keys(b.assign).forEach(k=>{if(b.assign[k]===id)delete b.assign[k]});save();drawBoard();pubBoard();return}
