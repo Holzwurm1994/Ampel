@@ -40,6 +40,24 @@
 @keyframes pop{from{opacity:0;transform:scale(.97)}}
 .join{display:grid;gap:12px;justify-items:start}
 .or{color:var(--mute);font-size:14px;margin:18px 0 10px}
+.kform{display:grid;gap:12px}
+.kform textarea{font:inherit;font-size:17px;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--kc,#fff6b3);color:#1b1b1b;min-height:120px;resize:vertical;width:100%}
+.kcols{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.kcols label{position:relative}
+.kcols input{position:absolute;opacity:0;inset:0}
+.kcols span{display:block;width:44px;height:44px;border-radius:12px;border:3px solid transparent;box-shadow:inset 0 -3px 0 #0001}
+.kcols input:checked+span{border-color:var(--ink)}
+.kcols input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+.krow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mine{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.kc{border-radius:12px;padding:12px 14px;color:#1b1b1b;box-shadow:0 2px 6px #0002;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap}
+.mine li{display:flex;gap:10px;align-items:flex-start}
+.mine li .kc{flex:1}
+.res{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.res h3{margin:0 0 10px;font-size:18px}
+.grp{margin-bottom:14px}
+.grp h4{margin:0 0 8px;font-size:16px}
+.grp .cards{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .room{font-size:14px;color:var(--mute);margin-top:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .scan{position:fixed;inset:0;z-index:10;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));color:#fff;text-align:center}
 .scan.on{display:flex}
@@ -68,6 +86,7 @@
     <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
     <p class="q" id="q"></p>
     <p class="closed" id="closed" hidden>Die Abstimmung ist gerade geschlossen. Warte auf die nächste Runde.</p>
+    <div id="uiA">
     <div class="pick">
       <button class="pg" data-c="g"><i class="sym">✓</i><div><b>Grün</b><span>Hab ich verstanden, ich komme weiter.</span></div></button>
       <button class="py" data-c="y"><i class="sym">?</i><div><b>Gelb</b><span>Bin unsicher, bräuchte noch etwas Hilfe.</span></div></button>
@@ -85,6 +104,21 @@
       </label>
       <button class="btn" type="submit">Absenden</button>
     </form>
+    </div>
+
+    <div id="uiK" hidden>
+      <form class="kform" id="kform">
+        <textarea id="ktext" maxlength="200" placeholder="Deine Idee, eine pro Karte" aria-label="Text der Karte"></textarea>
+        <div class="krow">
+          <div class="kcols" id="kcols" role="radiogroup" aria-label="Kartenfarbe"></div>
+          <span class="hint" id="kcount"></span>
+        </div>
+        <button class="btn" type="submit" id="ksend">Karte abschicken</button>
+      </form>
+      <p class="sent" id="ksent"></p>
+      <ul class="mine" id="mine"></ul>
+      <div class="res" id="res" hidden><h3>Ergebnis der Klasse</h3><div id="resb"></div></div>
+    </div>
 
     <div class="room"><span id="roomlbl"></span><button class="ghost" id="scanbtn2">QR-Code scannen</button><button class="ghost" id="leave">Raum verlassen</button></div>
   </section>
@@ -119,25 +153,32 @@ function topic(){return A.PREFIX+'/'+room}
 
 function parseRound(m){
   const s=String(m),j=A.json(s);
-  if(j&&typeof j==='object')return{id:String(j.id),q:String(j.q||''),open:j.open!==false};
-  return{id:s,q:'',open:true};
+  if(j&&typeof j==='object')return{id:String(j.id),q:String(j.q||''),open:j.open!==false,mode:j.mode==='karten'?'karten':'ampel',share:!!j.share};
+  return{id:s,q:'',open:true,mode:'ampel'};
 }
 function applyRound(){
   const open=!round||round.open;
   $('#q').textContent=round?round.q:'';
   $('#closed').hidden=open;
   document.querySelectorAll('.pick button').forEach(b=>b.disabled=!open);
+  const K=round&&round.mode==='karten';
+  $('#uiA').hidden=K;$('#uiK').hidden=!K;
+  $('#closed').textContent=K?'Die Kartenabfrage ist geschlossen. Du kannst keine Karten mehr schicken.':'Die Abstimmung ist gerade geschlossen. Warte auf die nächste Runde.';
+  $('#ktext').disabled=!open||mine.length>=MAXK;$('#ksend').disabled=!open||mine.length>=MAXK;
+  renderMine();
   $('#extra').hidden=!open||!(choice==='y'||choice==='r');
 }
 function onConn(c){
-  c.subscribe(topic()+'/round');
+  c.subscribe(topic()+'/round');c.subscribe(topic()+'/board');
   c.removeAllListeners('message');
   c.on('message',(t,m)=>{
+    if(t===topic()+'/board'){renderBoard(A.json(String(m)));return}
     if(t!==topic()+'/round')return;
     const r=parseRound(m);
     if(round&&r.id!==round.id){ /* neue Runde */
       choice=null;extra.n='';extra.h=false;$('#note').value='';$('#help').checked=false;$('#placewrap').hidden=true;
       mark();$('#sent').textContent='Neue Runde – bitte neu wählen.';
+      mine=[];A.store('mycards',null);$('#ksent').textContent='';renderBoard(null);
       try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
     }
     round=r;applyRound();
@@ -179,6 +220,41 @@ $('#extra').addEventListener('submit',e=>{
   if(choice)send();
 });
 
+/* ---- Kartenabfrage ---- */
+const KC={gelb:'#fff3a6',blau:'#cfe6ff',gruen:'#cdf3d2',rosa:'#ffd6e4'},KN={gelb:'Gelb',blau:'Blau',gruen:'Grün',rosa:'Rosa'},MAXK=10;
+let mine=[],kcol=A.store('kcol')||'gelb';
+function loadMine(){const m=A.store('mycards');mine=(m&&round&&m.r===round.id&&m.room===room&&m.sid===id)?m.cards:[]}
+function saveMine(){A.store('mycards',{r:round?round.id:'0',room,sid:id,cards:mine})}
+$('#kcols').innerHTML=Object.keys(KC).map(k=>`<label title="${KN[k]}"><input type="radio" name="kc" value="${k}"${k===kcol?' checked':''} aria-label="${KN[k]}"><span style="background:${KC[k]}"></span></label>`).join('');
+function setCol(){$('#ktext').style.setProperty('--kc',KC[kcol])}setCol();
+$('#kcols').addEventListener('change',e=>{kcol=e.target.value;A.store('kcol',kcol);setCol()});
+function renderMine(){
+  if(round&&mine.length===0)loadMine();
+  $('#kcount').textContent=mine.length?`${mine.length} von ${MAXK} Karten`:'';
+  $('#mine').innerHTML=mine.map(k=>`<li><div class="kc" style="background:${KC[k.col]||KC.gelb}">${A.esc(k.text)}</div><button class="ghost" data-cid="${A.esc(k.cid)}" type="button">Zurückziehen</button></li>`).join('');
+}
+$('#kform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const text=$('#ktext').value.trim().slice(0,200),c=conn&&conn.client;
+  if(!text||!round||!round.open||mine.length>=MAXK)return;
+  if(!c||!c.connected){$('#ksent').textContent='Noch nicht verbunden – bitte gleich nochmal.';return}
+  const k={cid:A.code(6),text,col:kcol};
+  c.publish(topic()+'/k/'+id+'/'+k.cid,JSON.stringify({r:round.id,text,col:kcol,t:Date.now()}),{retain:true,qos:1});
+  mine.push(k);saveMine();$('#ktext').value='';$('#ksent').textContent='Karte abgeschickt.';
+  try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
+  applyRound();$('#ktext').focus();
+});
+$('#mine').addEventListener('click',e=>{
+  const b=e.target.closest('[data-cid]');if(!b)return;const c=conn&&conn.client;
+  if(c&&c.connected)c.publish(topic()+'/k/'+id+'/'+b.dataset.cid,'',{retain:true});
+  mine=mine.filter(k=>k.cid!==b.dataset.cid);saveMine();applyRound();
+});
+function renderBoard(b){
+  const ok=b&&round&&b.r===round.id&&Array.isArray(b.groups);
+  $('#res').hidden=!ok;if(!ok){$('#resb').innerHTML='';return}
+  $('#resb').innerHTML=b.groups.filter(g=>g.cards&&g.cards.length).map(g=>`<div class="grp"><h4>${A.esc(g.title)}</h4><div class="cards">${g.cards.map(k=>`<div class="kc" style="background:${KC[k.col]||KC.gelb}">${A.esc(k.text)}</div>`).join('')}</div></div>`).join('');
+}
+
 /* ---- Räume ---- */
 $('#joinform').addEventListener('submit',e=>{
   e.preventDefault();const r=A.cleanRoom($('#roomin').value);
@@ -186,7 +262,8 @@ $('#joinform').addEventListener('submit',e=>{
 });
 function leaveRoom(){
   const c=conn&&conn.client;
-  try{c&&c.connected&&c.publish(topic()+'/s/'+id,'',{retain:true})}catch(e){}
+  try{if(c&&c.connected){c.publish(topic()+'/s/'+id,'',{retain:true});mine.forEach(k=>c.publish(topic()+'/k/'+id+'/'+k.cid,'',{retain:true}))}}catch(e){}
+  mine=[];A.store('mycards',null);
   try{conn&&conn.end()}catch(e){}
   conn=null;room='';round=null;choice=null;mark();A.store('room',null);
   history.replaceState(null,'',location.pathname);$('#sent').textContent='';$('#q').textContent='';

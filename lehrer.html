@@ -85,6 +85,32 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .beam .bt:empty{display:none}
 .beam .bt.end{color:var(--r)}
 .beam .bstate{font-size:20px;color:#a3a9b1;margin:0;text-align:left}
+.tabs{display:flex;gap:6px;background:var(--line);padding:5px;border-radius:14px;width:fit-content;max-width:100%;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{border:0;background:none;padding:10px 18px;min-height:44px;border-radius:10px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--bg);box-shadow:0 1px 3px #0003}
+.tabs button .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-left:8px;vertical-align:middle}
+.chk2{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+.chk2 input{width:22px;height:22px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;align-items:start}
+.grid.wide{grid-template-columns:minmax(0,1fr)}.grid.wide .side{display:none}
+.col{background:var(--line);border-radius:14px;padding:10px;min-height:140px;display:grid;gap:8px;align-content:start;transition:outline-color .15s;outline:3px solid transparent}
+.col.over{outline-color:var(--ink)}
+.colh{display:flex;gap:6px;align-items:center}
+.colh .in{min-height:40px;padding:6px 10px;font-weight:700}
+.colh b{padding:6px 4px;font-size:15px}
+.colh small{margin-left:auto;color:var(--mute);font-weight:700;white-space:nowrap}
+.colh button{border:0;background:none;min-width:36px;min-height:36px;border-radius:8px;font-size:18px;color:var(--mute)}
+.cards{display:grid;gap:8px;min-height:40px}
+.kc{position:relative;border-radius:10px;padding:10px 30px 10px 12px;color:#1b1b1b;box-shadow:0 2px 6px #0002;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap;font-size:15px;line-height:1.35;text-align:left}
+#board .kc{cursor:grab;touch-action:none;user-select:none}
+.kc .kx{position:absolute;top:2px;right:2px;border:0;background:none;width:30px;height:30px;border-radius:8px;color:#0008;font-size:18px;line-height:1}
+.ghostcard{position:fixed;z-index:20;pointer-events:none;transform:rotate(2deg);box-shadow:0 10px 24px #0004;opacity:.95}
+.beam .kq{width:min(1400px,96vw)}
+.beam .board{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-height:72vh;overflow:auto}
+.beam .col{background:#2a2e34}
+.beam .colh b{color:#f2f3f5;font-size:20px}
+.beam .colh small{color:#a3a9b1}
+.beam .kc{font-size:clamp(16px,1.5vw,22px);padding:12px 14px}
 .close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
 </head>
@@ -110,6 +136,10 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <button class="btn" id="showbeam">Beamer-Ansicht</button>
     </div>
 
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tA" aria-selected="true">Ampel</button>
+      <button role="tab" id="tK" aria-selected="false">Kartenabfrage</button>
+    </div>
     <div class="grid">
       <div class="side">
         <div class="house">
@@ -122,6 +152,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       </div>
 
       <div>
+        <div id="tabA">
         <div class="card">
           <h2>Runde</h2>
           <form class="qrow" id="qform">
@@ -151,6 +182,34 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
           <h2>Hilfe-Warteschlange</h2>
           <p class="hint" style="margin:0 0 12px">In der Reihenfolge der Anfragen. Wird nicht auf dem Beamer gezeigt.</p>
           <ul class="list" id="queue"></ul>
+        </div>
+        </div>
+
+        <div id="tabK" hidden>
+          <div class="card">
+            <h2>Kartenabfrage</h2>
+            <form class="qrow" id="kform">
+              <input class="in" id="kq" maxlength="160" placeholder="Frage, z. B. „Was gehört zu einer guten Schutzmaßnahme?“" autocomplete="off">
+              <div class="btns">
+                <button class="btn" type="submit">Kartenabfrage starten</button>
+                <button class="ghost" type="button" id="ktoggle">Abfrage schließen</button>
+                <span class="state" id="kstate"></span>
+              </div>
+              <label class="chk2"><input type="checkbox" id="kshare"> Ergebnis auf den Schüler-Handys anzeigen</label>
+            </form>
+          </div>
+          <div class="card">
+            <div class="btns" style="justify-content:space-between;margin-bottom:12px">
+              <h2 style="margin:0">Pinnwand</h2>
+              <span class="count" id="kcount">0 Karten</span>
+            </div>
+            <p class="hint" style="margin:0 0 12px">Karten mit der Maus oder dem Finger in Gruppen ziehen. Gruppennamen kannst du direkt überschreiben.</p>
+            <div class="board" id="board"></div>
+            <div class="btns" style="margin-top:12px">
+              <form class="btns" id="gadd"><input class="in" id="gname" maxlength="40" placeholder="Neue Gruppe" style="width:200px" autocomplete="off"><button class="ghost" type="submit">Gruppe anlegen</button></form>
+              <button class="ghost" id="unhide" hidden></button>
+            </div>
+          </div>
         </div>
 
         <div class="card">
@@ -229,7 +288,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <div class="overlay beam" id="beam" role="dialog" aria-label="Beamer-Ansicht">
   <button class="close" data-close>Schließen</button>
   <p class="bq" id="bq"></p>
-  <div class="bwrap">
+  <div class="bwrap" id="bA">
     <div class="house">
       <div class="lamp" data-c="r"></div><div class="lamp" data-c="y"></div><div class="lamp" data-c="g"></div>
     </div>
@@ -239,6 +298,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <p class="bstate" id="bstate"></p>
     </div>
   </div>
+  <div class="kq" id="bK" hidden><div class="board" id="bboard"></div></div>
   <div class="bt" id="bt"></div>
 </div>
 
@@ -258,12 +318,14 @@ if(!Array.isArray(classes)||!classes.length){
   const oldRoom=A.store('troom')||A.code(6),oldRound=A.store('tround')||String(Date.now());
   classes=[{id:A.code(8),name:'Meine Klasse',room:oldRoom,round:{id:oldRound,q:'',open:true},hist:[]}];
 }
+classes.forEach(c=>{c.round.mode=c.round.mode==='karten'?'karten':'ampel';c.board=c.board||{r:c.round.id,groups:[],assign:{},hidden:[]}});
 let cur=A.store('curclass');if(!classes.some(c=>c.id===cur))cur=classes[0].id;
 function cls(){return classes.find(c=>c.id===cur)}
 function save(){A.store('classes',classes);A.store('curclass',cur)}
 save();
 
-let votes={},seen=new Set(),done=new Set(),conn=null,phase=null,subRoom=null;
+let votes={},seen=new Set(),done=new Set(),conn=null,phase=null,subRoom=null,cards={},seenK=new Set(),tab=null;
+const KC={gelb:'#fff3a6',blau:'#cfe6ff',gruen:'#cdf3d2',rosa:'#ffd6e4'};
 
 /* ---- PIN ---- */
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ampel:'+s));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
@@ -293,13 +355,22 @@ function pubRound(){const c=client();if(c)c.publish(T()+'/round',JSON.stringify(
 function subscribeRoom(){
   const c=client();if(!c)return;
   if(subRoom&&subRoom!==cls().room){try{c.unsubscribe(T(subRoom)+'/s/+')}catch(e){}}
-  subRoom=cls().room;c.subscribe(T()+'/s/+');pubRound();
+  if(subRoom&&subRoom!==cls().room){try{c.unsubscribe(T(subRoom)+'/k/+/+')}catch(e){}}
+  subRoom=cls().room;c.subscribe(T()+'/s/+');c.subscribe(T()+'/k/+/+');pubRound();pubBoard(true);
 }
 function onConn(c){
   subRoom=null;
   c.removeAllListeners('message');
   c.on('message',(t,m)=>{
-    const parts=t.split('/');if(parts[1]!==cls().room||parts[2]!=='s')return;
+    const parts=t.split('/');if(parts[1]!==cls().room)return;
+    if(parts[2]==='k'&&parts.length===5){
+      const key=parts[3]+'/'+parts[4],s=String(m);seenK.add(key);
+      const v=s?A.json(s):null;
+      if(v&&v.r===cls().round.id&&cls().round.mode==='karten'&&v.text)cards[key]={key,text:String(v.text).slice(0,200),col:KC[v.col]?v.col:'gelb',t:Number(v.t)||Date.now()};
+      else delete cards[key];
+      drawCards();return;
+    }
+    if(parts[2]!=='s')return;
     const sid=parts[3],s=String(m);seen.add(sid);
     if(!s){delete votes[sid];draw();return}
     const v=A.json(s);
@@ -310,7 +381,7 @@ function onConn(c){
 }
 function main(){
   $('#v-lock').hidden=true;$('#v-main').hidden=false;
-  renderClasses();showJoin();renderHist();draw();
+  renderClasses();showJoin();renderHist();setTab(cls().round.mode);drawBoard();draw();
   const sv=A.store('tserver')||{};$('#surl').value=sv.url||'';$('#suser').value=sv.user||'';$('#spass').value=sv.pass||'';
   if(!conn)conn=A.connect(onConn,status,sv.url?{brokers:[sv.url],username:sv.user||'',password:sv.pass||''}:{username:'',password:''});
 }
@@ -323,20 +394,123 @@ function noteList(){
   return [...m.values()].sort((a,b)=>b.k-a.k);
 }
 function saveHistory(){
-  const n=tally(),tot=n.g+n.y+n.r;if(!tot)return;
-  const c=cls(),r=c.round,e={id:r.id,t:Date.now(),q:r.q,n,notes:noteList().slice(0,5).map(x=>[x.t,x.k])};
+  const c=cls(),r=c.round;let e;
+  if(r.mode==='karten'){
+    const g=groupsOut();if(!g.reduce((a,x)=>a+x.cards.length,0))return;
+    e={id:r.id,t:Date.now(),q:r.q,type:'karten',groups:g.map(x=>({title:x.title,cards:x.cards.map(k=>k.text)}))};
+  }else{
+    const n=tally(),tot=n.g+n.y+n.r;if(!tot)return;
+    e={id:r.id,t:Date.now(),q:r.q,n,notes:noteList().slice(0,5).map(x=>[x.t,x.k])};
+  }
   const i=c.hist.findIndex(h=>h.id===r.id);if(i>=0)c.hist[i]=e;else c.hist.unshift(e);
   c.hist=c.hist.slice(0,300);save();renderHist();
 }
-function newRound(q){
+function newRound(q,mode){
   saveHistory();
-  const c=client();if(c)seen.forEach(sid=>c.publish(T()+'/s/'+sid,'',{retain:true}));
-  votes={};seen=new Set();done=new Set();
-  cls().round={id:String(Date.now()),q:q||'',open:true};save();pubRound();draw();
+  const c=client();
+  if(c){seen.forEach(sid=>c.publish(T()+'/s/'+sid,'',{retain:true}));seenK.forEach(k=>c.publish(T()+'/k/'+k,'',{retain:true}))}
+  votes={};seen=new Set();done=new Set();cards={};seenK=new Set();
+  const id=String(Date.now());
+  cls().round={id,q:q||'',open:true,mode:mode||'ampel',share:false};
+  cls().board={r:id,groups:[],assign:{},hidden:[]};
+  save();pubRound();pubBoard(true);setTab(cls().round.mode);draw();drawBoard();
 }
-$('#qform').addEventListener('submit',e=>{e.preventDefault();newRound($('#qin').value.trim());$('#qin').value=''});
+$('#qform').addEventListener('submit',e=>{e.preventDefault();newRound($('#qin').value.trim(),'ampel');$('#qin').value=''});
+$('#kform').addEventListener('submit',e=>{e.preventDefault();newRound($('#kq').value.trim(),'karten');$('#kq').value=''});
+$('#ktoggle').addEventListener('click',()=>{
+  const r=cls().round;if(r.mode!=='karten')return;r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
+});
+$('#kshare').addEventListener('change',e=>{const r=cls().round;r.share=e.target.checked;save();pubRound();pubBoard(true)});
+
+/* ---- Pinnwand ---- */
+function B(){return cls().board}
+function visibleCards(){const h=new Set(B().hidden);return Object.values(cards).filter(k=>!h.has(k.key)).sort((a,b)=>a.t-b.t)}
+function groupsOut(){
+  const b=B(),vis=visibleCards(),ids=new Set(b.groups.map(g=>g.id));
+  const un=vis.filter(k=>!ids.has(b.assign[k.key]));
+  const out=b.groups.map(g=>({id:g.id,title:g.title||'Ohne Titel',cards:vis.filter(k=>b.assign[k.key]===g.id)}));
+  if(un.length)out.push({id:'',title:b.groups.length?'Nicht zugeordnet':'Alle Karten',cards:un});
+  return out;
+}
+let pbT=0;
+function pubBoard(now){
+  clearTimeout(pbT);
+  const go=()=>{const c=client(),r=cls().round;if(!c)return;
+    const msg=(r.mode==='karten'&&r.share)?JSON.stringify({r:r.id,q:r.q,groups:groupsOut().map(g=>({title:g.title,cards:g.cards.map(k=>({text:k.text,col:k.col}))}))}):'';
+    c.publish(T()+'/board',msg,{retain:true,qos:1})};
+  if(now)go();else pbT=setTimeout(go,400);
+}
+const cardHtml=(k,x)=>`<div class="kc" data-k="${E(k.key)}" style="background:${KC[k.col]}">${E(k.text)}${x?'<button class="kx" data-hide aria-label="Karte ausblenden" title="Ausblenden">×</button>':''}</div>`;
+function drawBoard(){
+  const b=B();
+  $('#board').innerHTML=`<div class="col" data-g=""><div class="colh"><b>Nicht zugeordnet</b><small data-n=""></small></div><div class="cards" data-c=""></div></div>`+
+    b.groups.map(g=>`<div class="col" data-g="${E(g.id)}"><div class="colh"><input class="in" value="${E(g.title)}" maxlength="40" aria-label="Gruppenname" data-title="${E(g.id)}"><small data-n="${E(g.id)}"></small><button data-delg="${E(g.id)}" aria-label="Gruppe löschen" title="Gruppe löschen">×</button></div><div class="cards" data-c="${E(g.id)}"></div></div>`).join('');
+  drawCards();
+}
+function drawCards(){
+  const b=B(),vis=visibleCards(),ids=new Set(b.groups.map(g=>g.id)),by={'':[]};
+  b.groups.forEach(g=>by[g.id]=[]);
+  vis.forEach(k=>{const g=ids.has(b.assign[k.key])?b.assign[k.key]:'';by[g].push(k)});
+  $$('#board [data-c]').forEach(el=>{const l=by[el.dataset.c]||[];el.innerHTML=l.map(k=>cardHtml(k,true)).join('')});
+  $$('#board [data-n]').forEach(el=>{const n=(by[el.dataset.n]||[]).length;el.textContent=n?n+'':''});
+  const tot=vis.length,hid=b.hidden.filter(k=>cards[k]).length;
+  $('#kcount').textContent=tot===1?'1 Karte':tot+' Karten';
+  const u=$('#unhide');u.hidden=!hid;u.textContent=hid+(hid===1?' ausgeblendete Karte zeigen':' ausgeblendete Karten zeigen');
+  $('#bboard').innerHTML=groupsOut().filter(g=>g.cards.length).map(g=>`<div class="col"><div class="colh"><b>${E(g.title)}</b><small>${g.cards.length}</small></div><div class="cards">${g.cards.map(k=>cardHtml(k,false)).join('')}</div></div>`).join('')||'<p class="bstate">Noch keine Karten.</p>';
+  if(cls().round.mode==='karten'){draw();pubBoard()}
+}
+$('#gadd').addEventListener('submit',e=>{
+  e.preventDefault();const t=$('#gname').value.trim()||'Gruppe '+(B().groups.length+1);
+  B().groups.push({id:A.code(6),title:t});$('#gname').value='';save();drawBoard();pubBoard();
+});
+$('#board').addEventListener('input',e=>{const id=e.target.dataset.title;if(id==null)return;const g=B().groups.find(x=>x.id===id);if(g){g.title=e.target.value;save();pubBoard();drawCardsBeamerOnly()}});
+function drawCardsBeamerOnly(){$('#bboard').innerHTML=groupsOut().filter(g=>g.cards.length).map(g=>`<div class="col"><div class="colh"><b>${E(g.title)}</b><small>${g.cards.length}</small></div><div class="cards">${g.cards.map(k=>cardHtml(k,false)).join('')}</div></div>`).join('')}
+$('#board').addEventListener('click',e=>{
+  const d=e.target.closest('[data-delg]');
+  if(d){const id=d.dataset.delg,b=B();b.groups=b.groups.filter(g=>g.id!==id);Object.keys(b.assign).forEach(k=>{if(b.assign[k]===id)delete b.assign[k]});save();drawBoard();pubBoard();return}
+  const h=e.target.closest('[data-hide]');
+  if(h){const k=h.closest('.kc').dataset.k;B().hidden.push(k);save();drawCards()}
+});
+$('#unhide').addEventListener('click',()=>{B().hidden=[];save();drawCards()});
+/* Ziehen mit Maus und Finger */
+let drag=null;
+$('#board').addEventListener('pointerdown',e=>{
+  const k=e.target.closest('.kc');if(!k||e.target.closest('[data-hide]')||e.button>0)return;
+  drag={el:k,key:k.dataset.k,x:e.clientX,y:e.clientY,ghost:null,over:null,id:e.pointerId};
+  try{k.setPointerCapture(e.pointerId)}catch(x){}
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.ghost){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    const r=drag.el.getBoundingClientRect(),g=drag.el.cloneNode(true);
+    g.classList.add('ghostcard');g.style.width=r.width+'px';drag.dx=drag.x-r.left;drag.dy=drag.y-r.top;
+    document.body.appendChild(g);drag.ghost=g;drag.el.style.opacity='.3';
+  }
+  drag.ghost.style.left=(e.clientX-drag.dx)+'px';drag.ghost.style.top=(e.clientY-drag.dy)+'px';
+  const col=document.elementFromPoint(e.clientX,e.clientY)?.closest('#board .col');
+  if(col!==drag.over){drag.over&&drag.over.classList.remove('over');col&&col.classList.add('over');drag.over=col}
+});
+function endDrag(e){
+  if(!drag||(e&&e.pointerId!==drag.id))return;
+  const d=drag;drag=null;
+  if(d.ghost){d.ghost.remove();d.el.style.opacity='';d.over&&d.over.classList.remove('over');
+    if(d.over){const g=d.over.dataset.g,b=B();if(g)b.assign[d.key]=g;else delete b.assign[d.key];save();drawCards()}}
+}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+
+/* ---- Reiter ---- */
+function setTab(t){
+  tab=t;$('#tabA').hidden=t!=='ampel';$('#tabK').hidden=t!=='karten';$('#v-main .grid').classList.toggle('wide',t==='karten');
+  $('#tA').setAttribute('aria-selected',t==='ampel');$('#tK').setAttribute('aria-selected',t==='karten');
+  const m=cls().round.mode;
+  $('#tA').innerHTML='Ampel'+(m==='ampel'?'<span class="live" title="läuft gerade"></span>':'');
+  $('#tK').innerHTML='Kartenabfrage'+(m==='karten'?'<span class="live" title="läuft gerade"></span>':'');
+}
+$('#tA').addEventListener('click',()=>setTab('ampel'));
+$('#tK').addEventListener('click',()=>setTab('karten'));
 $('#toggle').addEventListener('click',()=>{
-  const r=cls().round;r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
+  const r=cls().round;if(r.mode!=='ampel'){newRound('','ampel');return}r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
 });
 
 function verdict(n){
@@ -357,10 +531,16 @@ function draw(){
   $('#rows').innerHTML=bars(n);$('#brows').innerHTML=bars(n);
   $('#count').textContent=tot===1?'1 Stimme':tot+' Stimmen';
   $('#curq').textContent=r.q?'Frage: '+r.q:'Ohne Frage';
-  const st=$('#state');st.textContent=r.open?'Abstimmung offen':'Abstimmung geschlossen';st.className='state '+(r.open?'open':'shut');
-  $('#toggle').textContent=r.open?'Abstimmung schließen':'Wieder öffnen';
-  $('#bq').textContent=r.q;$('#bstate').textContent=(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
-  let [v,c]=verdict(n);
+  const K=r.mode==='karten',st=$('#state'),ks=$('#kstate');
+  st.textContent=K?'Gerade läuft eine Kartenabfrage':(r.open?'Abstimmung offen':'Abstimmung geschlossen');st.className='state '+(K?'':(r.open?'open':'shut'));
+  $('#toggle').textContent=K?'Zur Ampel wechseln':(r.open?'Abstimmung schließen':'Wieder öffnen');
+  ks.textContent=!K?'Keine Kartenabfrage aktiv':(r.open?'Abfrage offen':'Abfrage geschlossen');ks.className='state '+(!K?'':(r.open?'open':'shut'));
+  $('#ktoggle').hidden=!K;$('#ktoggle').textContent=r.open?'Abfrage schließen':'Wieder öffnen';
+  $('#kshare').checked=!!(K&&r.share);$('#kshare').disabled=!K;
+  $('#bA').hidden=K;$('#bK').hidden=!K;
+  const kn=visibleCards().length;
+  $('#bq').textContent=r.q;$('#bstate').textContent=K?'':(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
+  let [v,c]=K?[kn===1?'1 Karte':kn+' Karten',null]:verdict(n);
   if(phase){v=phase.n;c=phase.c}
   $('#verdict').textContent=v;$('#bv').textContent=v;lamp(c);
   /* Unklar */
@@ -433,10 +613,10 @@ function twice(btn,ask,fn){
 const dfmt=t=>new Date(t).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function renderHist(){
   const h=cls().hist;
-  $('#hist').innerHTML=h.length?h.map(e=>`<li><span><b style="margin:0">${E(e.q||'Ohne Frage')}</b><br><small>${E(dfmt(e.t))}${e.notes&&e.notes.length?' · unklar: '+e.notes.map(([t,k])=>E(t)+(k>1?' ('+k+')':'')).join(', '):''}</small></span><span class="mini"><span><i class="dot g"></i>${e.n.g}</span><span><i class="dot y"></i>${e.n.y}</span><span><i class="dot r"></i>${e.n.r}</span></span></li>`).join(''):'<p class="empty">Noch keine abgeschlossenen Runden.</p>';
+  $('#hist').innerHTML=h.length?h.map(e=>e.type==='karten'?`<li><span><b style="margin:0">Kartenabfrage: ${E(e.q||'Ohne Frage')}</b><br><small>${E(dfmt(e.t))} · ${e.groups.map(g=>E(g.title)+' ('+g.cards.length+')').join(', ')}</small></span><span class="mini">${e.groups.reduce((a,g)=>a+g.cards.length,0)} Karten</span></li>`:`<li><span><b style="margin:0">${E(e.q||'Ohne Frage')}</b><br><small>${E(dfmt(e.t))}${e.notes&&e.notes.length?' · unklar: '+e.notes.map(([t,k])=>E(t)+(k>1?' ('+k+')':'')).join(', '):''}</small></span><span class="mini"><span><i class="dot g"></i>${e.n.g}</span><span><i class="dot y"></i>${e.n.y}</span><span><i class="dot r"></i>${e.n.r}</span></span></li>`).join(''):'<p class="empty">Noch keine abgeschlossenen Runden.</p>';
 }
 $('#hcopy').addEventListener('click',async()=>{
-  const c=cls(),txt='Ampel-Verlauf – '+c.name+'\n\n'+c.hist.map(e=>`${dfmt(e.t)} | ${e.q||'Ohne Frage'} | Grün ${e.n.g}, Gelb ${e.n.y}, Rot ${e.n.r}${e.notes&&e.notes.length?' | unklar: '+e.notes.map(([t,k])=>t+(k>1?' ('+k+')':'')).join(', '):''}`).join('\n');
+  const c=cls(),txt='Ampel-Verlauf – '+c.name+'\n\n'+c.hist.map(e=>e.type==='karten'?`${dfmt(e.t)} | Kartenabfrage: ${e.q||'Ohne Frage'}\n`+e.groups.map(g=>`  ${g.title}:\n`+g.cards.map(t=>'    - '+t).join('\n')).join('\n'):`${dfmt(e.t)} | ${e.q||'Ohne Frage'} | Grün ${e.n.g}, Gelb ${e.n.y}, Rot ${e.n.r}${e.notes&&e.notes.length?' | unklar: '+e.notes.map(([t,k])=>t+(k>1?' ('+k+')':'')).join(', '):''}`).join('\n');
   try{await navigator.clipboard.writeText(txt);$('#hmsg').textContent='Kopiert.'}
   catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');$('#hmsg').textContent='Kopiert.'}catch(x){$('#hmsg').textContent='Kopieren nicht möglich.'}ta.remove()}
   setTimeout(()=>$('#hmsg').textContent='',2500);
@@ -450,8 +630,8 @@ function renderClasses(){
 }
 function switchClass(id){
   if(id===cur)return;
-  saveHistory();votes={};seen=new Set();done=new Set();cur=id;save();
-  renderClasses();showJoin();renderHist();subscribeRoom();draw();
+  saveHistory();votes={};seen=new Set();done=new Set();cards={};seenK=new Set();cur=id;save();
+  renderClasses();showJoin();renderHist();subscribeRoom();setTab(cls().round.mode);drawBoard();draw();
 }
 $('#clsel').addEventListener('change',e=>switchClass(e.target.value));
 $('#clist').addEventListener('change',e=>{
