@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <style>
 .q{font-size:22px;font-weight:800;line-height:1.25;margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--line);text-wrap:balance}
 .q:empty{display:none}
@@ -76,6 +76,24 @@
 .zb button[aria-pressed=true]{background:var(--pc,var(--g));color:#fff;border-color:var(--ink)}
 .zb button:disabled{opacity:.5}
 .zscale{display:flex;justify-content:space-between;margin:4px 0 0 36px;font-size:12px;color:var(--mute)}
+.xp{display:grid;gap:8px;margin-bottom:16px}
+.xp>b{font-size:18px;display:flex;gap:10px;align-items:center}
+.xp>b i{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-style:normal;color:#1d2125;font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.xp input{font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+.qmeta{color:var(--mute);font-weight:600;margin:0 0 8px}
+.qq{font-size:22px;font-weight:700;line-height:1.25;margin:0 0 14px;text-wrap:balance}
+.qo{display:grid;gap:10px}
+.qo button{display:flex;align-items:center;gap:14px;text-align:left;min-height:64px;padding:10px 14px;border-radius:16px;border:3px solid transparent;background:var(--oc);color:#fff;font-size:18px;font-weight:600}
+.qo button i{flex:none;width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.25);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:20px}
+.qo button.sel{border-color:var(--ink);box-shadow:0 0 0 3px var(--card) inset}
+.qo button:disabled{cursor:default}
+.qo button.dim{opacity:.35}
+.qo button.ok{outline:4px solid var(--g);outline-offset:2px;opacity:1}
+.qres{margin-top:14px;font-weight:700;font-size:18px}
+.qscore{font-family:"Barlow Condensed",sans-serif;font-size:56px;font-weight:800;line-height:1}
+.qsum{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.qsum li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,var(--card))}
+.qsum li b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px}
 .room{font-size:14px;color:var(--mute);margin-top:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .scan{position:fixed;inset:0;z-index:10;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));color:#fff;text-align:center}
 .scan.on{display:flex}
@@ -87,7 +105,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=13">
+<link rel="stylesheet" href="theme.css?v=14">
 </head>
 <body>
 <header class="sign">
@@ -133,6 +151,19 @@
     </form>
     </div>
 
+    <div id="uiQ" hidden>
+      <h2 class="sh" id="qtitle">Quiz</h2>
+      <div id="qbody"></div>
+    </div>
+
+    <div id="uiX" hidden>
+      <h2 class="sh">Exit-Ticket</h2>
+      <p class="q" id="xqq"></p>
+      <p class="closed" id="xclosed" hidden>Das Exit-Ticket ist geschlossen.</p>
+      <form id="xform"><div id="xfields"></div><button class="btn" type="submit" id="xsend">Exit-Ticket abgeben</button></form>
+      <p class="sent" id="xsent"></p>
+    </div>
+
     <div id="uiZ" hidden>
       <h2 class="sh">Feedback</h2>
       <p class="q" id="zqq"></p>
@@ -173,15 +204,15 @@
 <button class="full" id="full" aria-label="Zurück zur Auswahl"><span class="big" id="fs"></span><span class="word" id="fw"></span><small>Tippen zum Zurückgehen</small></button>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
-<script src="config.js?v=13"></script>
-<script src="shared.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="shared.js?v=14"></script>
 <script>
 {
 const A=window.AMPEL, $=s=>document.querySelector(s);
 const C={g:{n:'Grün',s:'✓',bg:'var(--g)',fg:'#fff'},y:{n:'Gelb',s:'?',bg:'var(--y)',fg:'#1b1500'},r:{n:'Rot',s:'!',bg:'var(--r)',fg:'#fff'}};
 let id=A.store('sid'); if(!id){id=A.code(12);A.store('sid',id)}
 let room=A.cleanRoom(new URLSearchParams(location.search).get('raum'))||A.store('room')||'';
-let round=null, kround=null, zround=null, choice=null, conn=null, wl=null, extra={n:'',h:false,p:A.store('place')||''};
+let round=null, kround=null, zround=null, xround=null, qround=null, choice=null, conn=null, wl=null, extra={n:'',h:false,p:A.store('place')||''};
 
 function show(){
   $('#v-join').hidden=!!room; $('#v-vote').hidden=!room;
@@ -200,21 +231,33 @@ function applyRound(){
   $('#q').textContent=round?round.q:'';
   $('#closed').hidden=open;
   document.querySelectorAll('.pick button').forEach(b=>b.disabled=!open);
-  const Z=!!zround;
-  $('#uiK').hidden=!K;$('#uiZ').hidden=!Z;$('#ah').hidden=!(K||Z);
-  document.querySelector('.pick').classList.toggle('compact',K||Z);
-  [K&&$('#uiK'),Z&&$('#uiZ')].forEach(el=>{if(el)$('#uiA').before(el)});
-  renderZ();
+  const Z=!!zround,X=!!xround,Q=!!qround,any=K||Z||X||Q;
+  $('#uiK').hidden=!K;$('#uiZ').hidden=!Z;$('#uiX').hidden=!X;$('#uiQ').hidden=!Q;$('#ah').hidden=!any;
+  document.querySelector('.pick').classList.toggle('compact',any);
+  [Q&&$('#uiQ'),X&&$('#uiX'),K&&$('#uiK'),Z&&$('#uiZ')].forEach(el=>{if(el)$('#uiA').before(el)});
+  renderZ();renderX();renderQ();
   $('#kqq').textContent=K?kround.q:'';$('#kclosed').hidden=!K||kopen;
   $('#ktext').disabled=!kopen||mine.length>=MAXK;$('#ksend').disabled=!kopen||mine.length>=MAXK;
   renderMine();
   $('#extra').hidden=!open||!(choice==='y'||choice==='r');
 }
 function onConn(c){
-  c.subscribe(topic()+'/round');c.subscribe(topic()+'/kround');c.subscribe(topic()+'/board');c.subscribe(topic()+'/zround');c.subscribe(topic()+'/zboard');
+  c.subscribe(topic()+'/round');c.subscribe(topic()+'/kround');c.subscribe(topic()+'/board');c.subscribe(topic()+'/zround');c.subscribe(topic()+'/zboard');c.subscribe(topic()+'/xround');c.subscribe(topic()+'/qround');
   c.removeAllListeners('message');
   c.on('message',(t,m)=>{
     if(t===topic()+'/board'){renderBoard(A.json(String(m)));return}
+    if(t===topic()+'/xround'){
+      const j=A.json(String(m)),x=j&&j.id&&Array.isArray(j.prompts)?{id:String(j.id),q:String(j.q||''),open:j.open!==false,prompts:j.prompts.slice(0,3).map(p=>({n:Math.max(1,Math.min(3,p.n|0)),t:String(p.t||'')}))}:null;
+      if(!x||!xround||x.id!==xround.id){const st=A.store('xans');xans=(x&&st&&st.r===x.id&&st.room===room&&st.sid===id)?st.a:[];xsent=!!(st&&x&&st.r===x.id&&st.sent);$('#xsent').textContent=xsent?'Abgegeben.':'';}
+      xround=x;applyRound();return;
+    }
+    if(t===topic()+'/qround'){
+      const j=A.json(String(m));
+      const q=j&&j.id&&Array.isArray(j.qs)?{id:String(j.id),title:String(j.title||''),open:j.open!==false,cur:j.cur|0,done:!!j.done,qs:j.qs.slice(0,30).map(x=>({q:String(x.q||''),o:(x.o||[]).slice(0,4).map(String)})),rev:j.rev&&typeof j.rev==='object'?j.rev:{}}:null;
+      if(!q||!qround||q.id!==qround.id){const st=A.store('qans');qans=(q&&st&&st.r===q.id&&st.room===room&&st.sid===id)?st.a:{};}
+      if(q&&qround&&q.id===qround.id&&q.cur!==qround.cur)try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+      qround=q;applyRound();return;
+    }
     if(t===topic()+'/zboard'){zboard=A.json(String(m));renderZ();return}
     if(t===topic()+'/zround'){
       const j=A.json(String(m)),z=j&&j.id&&Array.isArray(j.items)?{id:String(j.id),q:String(j.q||''),open:j.open!==false,items:j.items.slice(0,12).map(String),min:Number.isFinite(+j.min)?+j.min:1,max:Number.isFinite(+j.max)?+j.max:5,lo:String(j.lo||''),hi:String(j.hi||'')}:null;
@@ -337,6 +380,54 @@ function sendZ(quiet){
 }
 $('#zlist').addEventListener('click',e=>{const b=e.target.closest('[data-zv]');if(b)setZ(Number(b.dataset.zi),Number(b.dataset.zv))});
 
+/* ---- Exit-Ticket ---- */
+const XC=['#fff3a6','#cfe6ff','#cdf3d2'];
+let xans=[],xsent=false;
+function renderX(){
+  if(!xround){$('#xfields').innerHTML='';return}
+  const open=xround.open;
+  $('#xqq').textContent=xround.q;$('#xqq').hidden=!xround.q;$('#xclosed').hidden=open;
+  if($('#xfields').dataset.r!==xround.id||$('#xfields').dataset.open!==String(open)){
+    $('#xfields').dataset.r=xround.id;$('#xfields').dataset.open=String(open);
+    $('#xfields').innerHTML=xround.prompts.map((p,i)=>`<div class="xp"><b><i style="background:${XC[i]}">${p.n}</i>${A.esc(p.t)}</b>${Array.from({length:p.n},(_,k)=>`<input type="text" maxlength="140" data-xi="${i}" data-xk="${k}" value="${A.esc(((xans[i]||[])[k])||'')}" aria-label="${A.esc(p.t)} ${k+1}"${open?'':' disabled'}>`).join('')}</div>`).join('');
+  }
+  $('#xsend').disabled=!open;$('#xsend').textContent=xsent?'Änderungen abgeben':'Exit-Ticket abgeben';
+}
+$('#xfields').addEventListener('input',e=>{const t=e.target;if(t.dataset.xi==null)return;const i=+t.dataset.xi,k=+t.dataset.xk;xans[i]=xans[i]||[];xans[i][k]=t.value;A.store('xans',{r:xround.id,room,sid:id,a:xans,sent:xsent})});
+$('#xform').addEventListener('submit',e=>{
+  e.preventDefault();if(!xround||!xround.open)return;
+  const c=conn&&conn.client;if(!c||!c.connected){$('#xsent').textContent='Noch nicht verbunden – bitte gleich nochmal.';return}
+  const a=xround.prompts.map((p,i)=>Array.from({length:p.n},(_,k)=>String(((xans[i]||[])[k])||'').trim().slice(0,140)));
+  if(!a.flat().some(Boolean)){$('#xsent').textContent='Bitte schreib mindestens eine Antwort.';return}
+  c.publish(topic()+'/x/'+id,JSON.stringify({r:xround.id,a,t:Date.now()}),{retain:true,qos:1});
+  xsent=true;A.store('xans',{r:xround.id,room,sid:id,a:xans,sent:true});
+  $('#xsent').textContent='Abgegeben. Du kannst bis zum Schließen noch etwas ändern.';renderX();
+  try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
+});
+
+/* ---- Kurzquiz ---- */
+const QC=['#d7261e','#1565c0','#c98a00','#0a8f55'],QL=['A','B','C','D'];
+let qans={};
+function renderQ(){
+  const b=$('#qbody');if(!qround){b.innerHTML='';return}
+  const q=qround;$('#qtitle').textContent=q.title||'Quiz';
+  if(q.done){
+    const n=q.qs.length;let ok=0,rv=0;
+    const li=q.qs.map((x,i)=>{const c=q.rev[i];const mine=qans[i];if(c!=null){rv++;if(mine===c)ok++}
+      const good=c!=null&&mine===c;return `<li><b style="background:${c==null?'#8a939c':(good?'var(--g)':'var(--r)')}">${i+1}</b><span>${A.esc(x.q)}<br><small style="color:var(--mute)">${mine==null?'nicht beantwortet':'Deine Antwort: '+QL[mine]}${c!=null?' · richtig: '+QL[c]+' – '+A.esc(x.o[c]||''):''}</small></span></li>`}).join('');
+    b.innerHTML=`<p class="qmeta">Quiz beendet</p><div class="qscore">${ok} / ${rv||n}</div><p class="qres" style="margin-top:4px">richtige Antworten</p><ol class="qsum">${li}</ol>`;return;
+  }
+  const i=Math.max(0,Math.min(q.cur,q.qs.length-1)),x=q.qs[i],c=q.rev[i],mine=qans[i],locked=c!=null||!q.open;
+  b.innerHTML=`<p class="qmeta">Frage ${i+1} von ${q.qs.length}</p><p class="qq">${A.esc(x.q)}</p><div class="qo">${x.o.map((o,k)=>`<button type="button" data-qo="${k}" style="--oc:${QC[k]}" class="${mine===k?'sel':''}${c!=null?(k===c?' ok':' dim'):''}"${locked?' disabled':''}><i>${QL[k]}</i><span>${A.esc(o)}</span></button>`).join('')}</div><p class="qres">${c!=null?(mine===c?'Richtig!':(mine==null?'Keine Antwort abgegeben.':'Leider falsch. Richtig ist '+QL[c]+'.')):(mine!=null?'Antwort gespeichert. Du kannst sie bis zur Auflösung ändern.':(q.open?'Tippe auf eine Antwort.':'Das Quiz ist pausiert.'))}</p>`;
+}
+$('#qbody').addEventListener('click',e=>{
+  const bt=e.target.closest('[data-qo]');if(!bt||!qround||qround.done)return;
+  const i=qround.cur;if(qround.rev[i]!=null||!qround.open)return;
+  qans[i]=+bt.dataset.qo;A.store('qans',{r:qround.id,room,sid:id,a:qans});renderQ();
+  const c=conn&&conn.client;if(c&&c.connected)c.publish(topic()+'/q/'+id,JSON.stringify({r:qround.id,a:qans,t:Date.now()}),{retain:true,qos:1});
+  try{navigator.vibrate&&navigator.vibrate(25)}catch(x){}
+});
+
 /* ---- Räume ---- */
 $('#joinform').addEventListener('submit',e=>{
   e.preventDefault();const r=A.cleanRoom($('#roomin').value);
@@ -347,8 +438,9 @@ function leaveRoom(){
   try{if(c&&c.connected){c.publish(topic()+'/s/'+id,'',{retain:true});mine.forEach(k=>c.publish(topic()+'/k/'+id+'/'+k.cid,'',{retain:true}))}}catch(e){}
   mine=[];A.store('mycards',null);
   try{c&&c.connected&&c.publish(topic()+'/z/'+id,'',{retain:true})}catch(e){}
+  try{if(c&&c.connected){c.publish(topic()+'/x/'+id,'',{retain:true});c.publish(topic()+'/q/'+id,'',{retain:true})}}catch(e){}
   try{conn&&conn.end()}catch(e){}
-  conn=null;room='';round=null;kround=null;zround=null;zvals=[];choice=null;mark();A.store('room',null);
+  conn=null;room='';round=null;kround=null;zround=null;xround=null;qround=null;zvals=[];xans=[];qans={};choice=null;mark();A.store('room',null);
   history.replaceState(null,'',location.pathname);$('#sent').textContent='';$('#q').textContent='';
 }
 function joinRoom(r){if(r===room)return;if(room)leaveRoom();room=r;show()}
