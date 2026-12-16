@@ -104,3 +104,6 @@ button,input,select,textarea{font-family:inherit}
 .beam{background:radial-gradient(ellipse at 50% 0%,#2a2f35,#14171a 70%)}
 .qrbig p{font-family:"Barlow Condensed",sans-serif;font-size:28px}
 .note{font-family:"Barlow",sans-serif}
+
+/* Zahlen in Kreisen/Kästchen sauber mittig */
+.zleg i,.zlist .zt i,.qsum li b,.qbar span.l,.qopt span,.qo button i{line-height:1;font-family:"Barlow",system-ui,sans-serif}

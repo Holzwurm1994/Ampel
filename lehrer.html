@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -155,7 +155,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .xrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center}
 .xcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;align-items:start}
 .xcol h3{display:flex;gap:10px;align-items:center;margin:0 0 10px;font-size:20px}
-.xcol h3 i{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-style:normal;color:#1d2125}
+.xcol h3 i{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-style:normal;color:#1d2125;font:700 17px/1 "Barlow",system-ui,sans-serif}
+.xcol h3 small{margin-left:auto;font:600 15px "Barlow",sans-serif;color:var(--mute)}
 .xcol ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .xcol li{padding:10px 12px;border-radius:6px;color:#1d2125;box-shadow:1px 3px 8px -4px rgba(0,0,0,.35);overflow-wrap:break-word;hyphens:auto}
 .qcard{border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;display:grid;gap:8px}
@@ -176,7 +177,9 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .qsumt td:last-child{text-align:right;font-weight:700;white-space:nowrap}
 .beam .xcols{width:min(1400px,96vw);text-align:left;max-height:72vh;overflow:auto}
 .beam .xcol h3{color:#f2f3f5;font-size:26px}
-.beam .xcol li{font-size:clamp(16px,1.4vw,21px)}
+.beam .xcol li{font:500 clamp(16px,1.4vw,22px)/1.35 "Barlow",system-ui,sans-serif;padding:12px 16px}
+.beam .xcol h3 small{color:#a3a9b1;font-size:18px}
+.beam .xcol h3 i{width:38px;height:38px;font-size:22px}
 .beam .bq2{width:min(1100px,94vw);text-align:left}
 .beam .bqm{color:#a3a9b1;font-size:22px;margin:0 0 6px}
 .beam .bqq{font-family:"Barlow Condensed",sans-serif;font-size:clamp(30px,4vw,54px);font-weight:800;line-height:1.1;margin:0 0 22px}
@@ -189,13 +192,15 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .obtn{border:1px solid #8886;background:rgba(0,0,0,.25);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:#1d2125;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:90vw}
 .overlay>*{flex-shrink:0}
+.beam{justify-content:flex-start;padding-top:max(84px,9vh);padding-bottom:40px}
+.beam .bq:empty{display:none}
 .overlay{overflow:auto}
 .beam .bq{max-width:min(30ch,94vw)}
 .close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=18">
+<link rel="stylesheet" href="theme.css?v=19">
 </head>
 <body>
 <header class="sign">
@@ -530,8 +535,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=18"></script>
-<script src="shared.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="shared.js?v=19"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -772,7 +777,7 @@ const XDEF=[{n:3,t:'Das habe ich heute gelernt'},{n:2,t:'Diese Fragen habe ich n
 $('#xrows').innerHTML=XDEF.map((p,i)=>`<div class="xrow"><select id="xn${i}" aria-label="Anzahl Felder">${[1,2,3].map(n=>`<option value="${n}"${n===p.n?' selected':''}>${n} ×</option>`).join('')}</select><input class="in" id="xt${i}" maxlength="80" value="${E(p.t)}" aria-label="Impuls ${i+1}" autocomplete="off"></div>`).join('');
 function pubX(){const c=client(),x=cls().xround;if(c)c.publish(T()+'/xround',x?JSON.stringify(x):'',{retain:true,qos:1})}
 function xLists(){const x=cls().xround;if(!x)return[];const rows=Object.values(xv).sort((a,b)=>a.t-b.t);return x.prompts.map((_,i)=>rows.flatMap(r=>r.a[i]||[]))}
-function xHtml(){const x=cls().xround;if(!x)return'';const L=xLists();return x.prompts.map((p,i)=>`<div class="xcol"><h3><i style="background:${XC[i]}">${p.n}</i>${E(p.t)}</h3><ul>${L[i].length?L[i].map(t=>`<li style="background:${XC[i]}">${E(t)}</li>`).join(''):'<p class="empty">Noch nichts.</p>'}</ul></div>`).join('')}
+function xHtml(){const x=cls().xround;if(!x)return'';const L=xLists();return x.prompts.map((p,i)=>`<div class="xcol"><h3><i style="background:${XC[i]}">${p.n}</i>${E(p.t)}<small>${L[i].length}</small></h3><ul>${L[i].length?L[i].map(t=>`<li style="background:${XC[i]}">${E(t)}</li>`).join(''):'<p class="empty">Noch nichts.</p>'}</ul></div>`).join('')}
 function drawX(){
   const x=cls().xround,n=Object.keys(xv).length;
   const st=$('#xstate');st.textContent=!x?'Kein Exit-Ticket aktiv':(x.open?'Offen':'Geschlossen');st.className='state '+(!x?'':(x.open?'open':'shut'));
