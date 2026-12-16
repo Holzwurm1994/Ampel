@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -197,6 +197,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .overlay{overflow:auto}
 .beam .bq{max-width:min(30ch,94vw)}
 .favbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-6px 0 20px}
+.favbar .reset{margin-left:auto;border-color:color-mix(in srgb,var(--r) 45%,var(--line));color:var(--r)}
+.favbar .reset:hover{background:var(--r);color:#fff;border-color:var(--r)}
 .favbar>b{font-family:"Barlow Condensed",sans-serif;font-size:19px}
 .favs{display:flex;flex-wrap:wrap;gap:8px}
 .favs button{border:2px solid var(--y);background:color-mix(in srgb,var(--y) 18%,var(--card));color:var(--ink);border-radius:999px;min-height:44px;padding:8px 16px;font-weight:700}
@@ -215,8 +217,15 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .split .bh{display:block}
 .split .bpane{align-items:stretch}
 .split .bwrap,.split .zgrid,.split .bq2,.split .kq,.split .xcols{width:100%!important}
-.split .bwrap{grid-template-columns:minmax(0,auto) minmax(0,1fr)!important}
-.split .house{width:clamp(90px,9vw,150px)!important}
+.split .bwrap{grid-template-columns:minmax(0,1fr)!important;justify-items:center;gap:22px!important}
+.split .bwrap>div:last-child{width:min(100%,460px)}
+.split .house{width:clamp(150px,14vw,230px)!important}
+.split #brows .row{grid-template-columns:54px minmax(0,1fr);margin-bottom:6px}
+.split #brows .row label{font-size:16px!important}
+.split #brows .bar{height:30px!important}
+.split #brows .bar em{font-size:16px!important}
+.split .bv{font-size:clamp(22px,2vw,30px)!important;text-align:center!important;margin-top:4px}
+.split .bstate{text-align:center!important;font-size:16px!important}
 .split .zgrid{grid-template-columns:minmax(0,1fr)!important}
 .split #bztgt{max-width:min(48vh,440px);margin:0 auto}
 .split .zleg{gap:6px}.split .zleg li{padding:7px 10px;font-size:16px!important}.split .zleg b{font-size:22px!important}.split .zleg small{display:none}.split .zleg .dist{height:6px}
@@ -234,7 +243,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=20">
+<link rel="stylesheet" href="theme.css?v=21">
 </head>
 <body>
 <header class="sign">
@@ -282,6 +291,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
       <b>Favoriten</b>
       <div class="favs" id="favs"></div>
       <button class="ghost" id="favmanage" aria-expanded="false">Favoriten verwalten</button>
+      <button class="ghost reset" id="resetall" title="Beendet alle laufenden Methoden, speichert die Ergebnisse im Verlauf und leert die Anzeige auf allen Geräten">Alles zurücksetzen</button>
     </div>
     <div class="card favpanel" id="favpanel" hidden>
       <h2>Favoriten verwalten</h2>
@@ -598,8 +608,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=20"></script>
-<script src="shared.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="shared.js?v=21"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -958,6 +968,22 @@ function beamLayout(){
   $('#bsplit').value=s2;
 }
 $('#bsplit').addEventListener('change',e=>{split=e.target.value;A.store('split',split||null);beamLayout()});
+
+/* ---- Alles zurücksetzen ---- */
+function resetAll(){
+  saveHistory();
+  const c=client(),R=T();
+  if(c){seen.forEach(sid=>c.publish(R+'/s/'+sid,'',{retain:true}));seenK.forEach(k=>c.publish(R+'/k/'+k,'',{retain:true}));
+    seenZ.forEach(sid=>c.publish(R+'/z/'+sid,'',{retain:true}));seenX.forEach(sid=>c.publish(R+'/x/'+sid,'',{retain:true}));seenQ.forEach(sid=>c.publish(R+'/q/'+sid,'',{retain:true}))}
+  votes={};seen=new Set();done=new Set();cards={};seenK=new Set();zv={};seenZ=new Set();xv={};seenX=new Set();qv={};seenQ=new Set();
+  const k=cls();k.round={id:String(Date.now()),q:'',open:true};k.kround=null;k.zround=null;k.xround=null;k.qround=null;k.board={r:'',groups:[],assign:{},hidden:[]};
+  phase=null;$$('#ph button').forEach(x=>x.setAttribute('aria-pressed','false'));$('#phtext').textContent='';
+  split='';A.store('split',null);save();
+  pubRound();pubK();pubBoard(true);pubZ();pubZB(true);pubX();pubQ();
+  setTab('ampel');drawBoard();drawZ();drawX();drawQ();draw();
+  toast('Alles zurückgesetzt. Die Ergebnisse stehen im Verlauf.');
+}
+$('#resetall').addEventListener('click',e=>twice(e.currentTarget,'Wirklich alles zurücksetzen?',resetAll));
 
 /* ---- Favoriten ---- */
 const FDEF=[
