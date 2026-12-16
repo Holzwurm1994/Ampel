@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -192,7 +192,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=16">
+<link rel="stylesheet" href="theme.css?v=17">
 </head>
 <body>
 <header class="sign">
@@ -332,7 +332,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
               <h2 style="margin:0">Ergebnis</h2>
               <span class="count" id="zcount">0 Teilnehmende</span>
             </div>
-            <p class="hint" style="margin:0 0 12px" id="zhint">Blaue Punkte = einzelne Antworten, gelbe Linie = Durchschnitt der Klasse.</p>
+            <p class="hint" style="margin:0 0 12px" id="zhint">Blaue Punkte = einzelne Antworten, dunkle Linie mit gelben Punkten = Durchschnitt der Klasse.</p>
             <div class="zgrid"><div id="ztgt"></div><ol class="zleg" id="zleg"></ol></div>
           </div>
         </div>
@@ -527,8 +527,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=16"></script>
-<script src="shared.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="shared.js?v=17"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -742,7 +742,7 @@ function drawZ(){
   if(!z){$('#ztgt').innerHTML='';$('#zleg').innerHTML='<p class="empty">Wähle eine Vorlage oder schreibe eigene Aussagen und starte die Zielscheibe.</p>';$('#bztgt').innerHTML='';$('#bzleg').innerHTML='';return}
   const dots=[];Object.entries(zv).forEach(([sid,a])=>a.forEach((v,i)=>{if(v!=null)dots.push({i,v,key:sid})}));
   const svg=A.target({n:z.items.length,min:z.min,max:z.max,dots,means:st.means});
-  $('#zhint').textContent=`Blaue Punkte = einzelne Antworten, gelbe Linie = Durchschnitt der Klasse. Mitte = ${z.max}${z.hi?' ('+z.hi+')':''}, außen = ${z.min}${z.lo?' ('+z.lo+')':''}.`;
+  $('#zhint').textContent=`Blaue Punkte = einzelne Antworten, dunkle Linie mit gelben Punkten = Durchschnitt der Klasse. Mitte = ${z.max}${z.hi?' ('+z.hi+')':''}, außen = ${z.min}${z.lo?' ('+z.lo+')':''}.`;
   $('#ztgt').innerHTML=svg;$('#bztgt').innerHTML=svg;
   const lg=legHtml(z,st);$('#zleg').innerHTML=lg;$('#bzleg').innerHTML=lg;
   if(tab)setTab(tab);

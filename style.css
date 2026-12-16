@@ -18,13 +18,13 @@ h2{font-size:22px;margin:0 0 4px}
 .field{width:100%;max-width:320px;font-size:24px;letter-spacing:.2em;text-transform:uppercase;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-/* Zielscheibe im Dartscheiben-Look */
+/* Zielscheibe: ruhige Dartscheibe */
 .zsvg{width:100%;height:auto;display:block;touch-action:manipulation;overflow:visible}
-.zrim{fill:#161616;stroke:#3a3a3a;stroke-width:3}
-.zfb{fill:#1e1e1e}.zfc{fill:#f1e2bf}.zfr{fill:#d42a20}.zfg{fill:#1c8a3f}
-.zbu{fill:#1c8a3f}.zbe{fill:#d42a20}
-.zw{fill:none;stroke:#c9ccd0;stroke-width:1.1;stroke-opacity:.85}
-.zd{fill:#2f8fff;stroke:#fff;stroke-width:1.6}
-.zm{fill:#ffd400;fill-opacity:.18;stroke:#ffd400;stroke-width:4;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
-.zmd{fill:#ffd400;stroke:#161616;stroke-width:2.5}
-.znum{fill:#fff;font:800 17px "Barlow Condensed",system-ui,sans-serif}
+.zrim{fill:#2b2f34}
+.zfb{fill:#ece6da}.zfc{fill:#f8f5ef}.zfr,.zfg{fill:#ece6da}
+.zbu{fill:#a9c7b1}.zbe{fill:#d98b84}
+.zw{fill:none;stroke:#cfc7b8;stroke-width:1}
+.zd{fill:#3b7ddd;fill-opacity:.85;stroke:#fff;stroke-width:1.5}
+.zm{fill:#24282d;fill-opacity:.06;stroke:#24282d;stroke-width:2.5;stroke-linejoin:round}
+.zmd{fill:#f7b500;stroke:#24282d;stroke-width:2}
+.znum{fill:#f2f4f6;font:700 16px "Barlow Condensed",system-ui,sans-serif}

@@ -123,7 +123,7 @@ window.AMPEL = (() => {
       const r1 = ZR * (steps - k) / steps, r0 = ZR * (steps - k - 1) / steps;
       if (k === steps - 1) { parts.push(`<circle r="${f(r1)}" class="zbe"/>`); continue; }
       if (k === steps - 2 && steps > 2) { parts.push(`<circle r="${f(r1)}" class="zbu"/>`); continue; }
-      const score = k === 0 || k === mid;
+      const score = false;
       for (let i = 0; i < n; i++) {
         const a0 = (-90 + i * 360 / n) * Math.PI / 180, a1 = (-90 + (i + 1) * 360 / n) * Math.PI / 180, big = 360 / n > 180 ? 1 : 0;
         const cls = score ? (i % 2 ? 'zfg' : 'zfr') : (i % 2 ? 'zfc' : 'zfb');
