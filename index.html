@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <style>
 .q{font-size:22px;font-weight:800;line-height:1.25;margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--line);text-wrap:balance}
 .q:empty{display:none}
@@ -85,10 +85,18 @@
 .scan p{margin:0;font-weight:700}
 .scan .ghost{color:#fff;border-color:#fff6}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css?v=13">
 </head>
 <body>
+<header class="sign">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div><h1>Ampel</h1><p id="hsub">Feedback im Unterricht</p></div>
+  </div>
+</header>
 <div class="band">
-  <h1>Ampel</h1>
 
   <section id="v-join" hidden>
     <p class="lead">Scanne den QR-Code deiner Lehrkraft oder gib den Raumcode ein.</p>
@@ -107,9 +115,9 @@
     <p class="q" id="q"></p>
     <p class="closed" id="closed" hidden>Die Abstimmung ist gerade geschlossen. Warte auf die nächste Runde.</p>
     <div class="pick">
-      <button class="pg" data-c="g"><i class="sym">✓</i><div><b>Grün</b><span>Hab ich verstanden, ich komme weiter.</span></div></button>
-      <button class="py" data-c="y"><i class="sym">?</i><div><b>Gelb</b><span>Bin unsicher, bräuchte noch etwas Hilfe.</span></div></button>
       <button class="pr" data-c="r"><i class="sym">!</i><div><b>Rot</b><span>Ich komme nicht weiter.</span></div></button>
+      <button class="py" data-c="y"><i class="sym">?</i><div><b>Gelb</b><span>Bin unsicher, bräuchte noch etwas Hilfe.</span></div></button>
+      <button class="pg" data-c="g"><i class="sym">✓</i><div><b>Grün</b><span>Hab ich verstanden, ich komme weiter.</span></div></button>
     </div>
     <p class="sent" id="sent"></p>
 
@@ -165,8 +173,8 @@
 <button class="full" id="full" aria-label="Zurück zur Auswahl"><span class="big" id="fs"></span><span class="word" id="fw"></span><small>Tippen zum Zurückgehen</small></button>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
-<script src="config.js?v=12"></script>
-<script src="shared.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="shared.js?v=13"></script>
 <script>
 {
 const A=window.AMPEL, $=s=>document.querySelector(s);
@@ -177,7 +185,7 @@ let round=null, kround=null, zround=null, choice=null, conn=null, wl=null, extra
 
 function show(){
   $('#v-join').hidden=!!room; $('#v-vote').hidden=!room;
-  if(room){$('#roomlbl').textContent='Raum '+room; A.store('room',room); if(!conn) conn=A.connect(onConn,status)}
+  if(room){$('#roomlbl').textContent=room;$('#roomlbl').className='plate'; A.store('room',room); if(!conn) conn=A.connect(onConn,status)}
 }
 function status(s,t){const e=$('#status');e.dataset.s=s;e.querySelector('span').textContent=t}
 function topic(){return A.PREFIX+'/'+room}

@@ -1,0 +1,106 @@
+/* Gestaltung „Straßenverkehr“
+   Schrift: Barlow (angelehnt an die Beschilderungsschrift DIN 1451)
+   Farben: Asphalt, Verkehrsrot, Signalgelb, Verkehrsgrün, Signalblau */
+:root{
+  --bg:light-dark(#e9ecef,#14171a);
+  --card:light-dark(#ffffff,#1d2125);
+  --ink:light-dark(#1d2125,#eef0f2);
+  --mute:light-dark(#5d656e,#9aa3ad);
+  --line:light-dark(#e1e5e9,#2b3137);
+  --asph:#24282d;--asph2:#30353b;
+  --r:#d7261e;--y:#f7b500;--g:#0a8f55;--blue:light-dark(#005387,#5aa9e0);
+  --btn:light-dark(#24282d,#f7b500);--btnink:light-dark(#ffffff,#1d2125);
+}
+body{font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;background:var(--bg)}
+h1,h2,h3,h4,.code,.verdict,.count,.tabs button,.btn{font-family:"Barlow Condensed","Barlow",system-ui,sans-serif}
+h2{font-size:24px;font-weight:700;letter-spacing:.005em}
+button,input,select,textarea{font-family:inherit}
+
+/* ---- Kopfzeile wie ein Verkehrsschild, mit Warnbaken-Kante ---- */
+.sign{background:var(--asph);color:#f2f4f6;position:relative;padding:max(18px,env(safe-area-inset-top)) max(5vw,16px) 22px}
+.sign::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:repeating-linear-gradient(-45deg,var(--y) 0 14px,#1d2125 14px 28px)}
+.sign .wrap{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.sign h1{margin:0;font-size:clamp(30px,6vw,44px);line-height:1;font-weight:800;letter-spacing:.01em;color:#fff}
+.sign p{margin:2px 0 0;color:#aeb6bf;font-size:15px}
+.logo{flex:none;display:grid;gap:4px;padding:6px;border-radius:12px;background:#15181b;box-shadow:inset 0 0 0 2px #3a4047}
+.logo i{display:block;width:14px;height:14px;border-radius:50%}
+.logo i:nth-child(1){background:var(--r);box-shadow:0 0 8px var(--r)}
+.logo i:nth-child(2){background:var(--y);opacity:.35}
+.logo i:nth-child(3){background:var(--g);opacity:.35}
+.sign .right{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sign .status{margin:0;color:#c9d0d6}
+.band{padding-top:30px}
+.band>h1{display:none}
+
+/* ---- Nummernschild für Raumcodes ---- */
+.plate{display:inline-flex;align-items:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.12em;color:#1d2125;background:#fff;border:3px solid #1d2125;border-radius:8px;padding:2px 14px 2px 0;line-height:1.15;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.plate::before{content:"RAUM";writing-mode:vertical-rl;transform:rotate(180deg);font-size:.38em;letter-spacing:.08em;background:var(--blue);color:#fff;align-self:stretch;display:flex;align-items:center;justify-content:center;padding:0 3px;margin-right:12px;border-radius:0 4px 4px 0}
+
+/* ---- Bedienelemente ---- */
+.btn{background:var(--btn);color:var(--btnink);font-size:18px;font-weight:700;letter-spacing:.01em;border-radius:12px}
+.btn:hover{filter:brightness(1.12)}
+.ghost{background:var(--card);border:2px solid var(--line);border-radius:12px;font-weight:600}
+.ghost:hover{border-color:var(--mute)}
+.field,.in,select{background:var(--card);border-color:var(--line)}
+.field:focus,.in:focus,select:focus{border-color:var(--y);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--y) 35%,transparent)}
+.status{font-weight:600}
+.status i{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 12%,transparent)}
+.status[data-s=on] i{background:var(--g);box-shadow:0 0 8px var(--g)}
+
+/* ---- Karten (Lehrerbereich) ---- */
+.card{background:var(--card);border:0;border-radius:20px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 6px 20px -12px rgba(0,0,0,.18)}
+.list li{background:color-mix(in srgb,var(--ink) 5%,var(--card))}
+.state{font-family:"Barlow Condensed",sans-serif;font-size:16px;letter-spacing:.02em}
+.count{font-size:18px;background:color-mix(in srgb,var(--ink) 6%,var(--card))}
+
+/* Reiter wie ein Schaltpult */
+.tabs{background:var(--asph);padding:6px;border-radius:16px;gap:4px}
+.tabs button{color:#c3cad1;font-size:19px;font-weight:700;letter-spacing:.02em}
+.tabs button:hover{color:#fff}
+.tabs button[aria-selected=true]{background:var(--y);color:#1d2125;box-shadow:none}
+.tabs button[aria-selected=true] .live{background:#1d2125}
+.tabs .live{background:var(--g);box-shadow:0 0 6px var(--g)}
+
+/* Ampel im Lehrerbereich */
+.house{background:linear-gradient(180deg,#2c3137,#1d2125);border-radius:34px;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 14px 30px -10px rgba(0,0,0,.45)}
+.lamp{box-shadow:inset 0 -6px 12px rgba(0,0,0,.35);opacity:.16}
+.lamp.lit{opacity:1;box-shadow:inset 0 -6px 12px rgba(0,0,0,.25),0 0 40px var(--c),0 0 80px color-mix(in srgb,var(--c) 50%,transparent)}
+.verdict{font-size:26px;font-weight:700}
+.bar{border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,var(--card))}
+.bar em{font-family:"Barlow Condensed",sans-serif;font-size:19px}
+.row label{font-family:"Barlow Condensed",sans-serif;font-size:19px}
+
+/* ---- Schüler-App: echte Ampel statt Farbflächen ---- */
+#uiA,#uiK,#uiZ{background:var(--card);border-radius:22px;padding:18px;margin-bottom:18px;border:0;box-shadow:0 1px 0 rgba(0,0,0,.05),0 6px 20px -12px rgba(0,0,0,.18)}
+.sh{font-size:22px;font-weight:700}
+.q{background:color-mix(in srgb,var(--y) 16%,var(--card));border-left:6px solid var(--y);border-radius:12px;font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700}
+.pick{background:linear-gradient(180deg,#2c3137,#1d2125);padding:14px;border-radius:30px;gap:10px;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 14px 28px -12px rgba(0,0,0,.5)}
+.pick button,.pick button.pr,.pick button.py,.pick button.pg{background:#15181b;color:#eef0f2!important;border:2px solid transparent;border-radius:22px;padding:12px 16px 12px 12px;min-height:96px;box-shadow:none}
+.pick button:hover{background:#1b1f23}
+.pick .sym{width:70px;height:70px;font-size:34px;color:#fff;background:var(--lc);opacity:.32;box-shadow:inset 0 -8px 14px rgba(0,0,0,.35);transition:opacity .2s,box-shadow .2s}
+.pick .pr{--lc:var(--r)}.pick .py{--lc:var(--y)}.pick .pg{--lc:var(--g)}
+.pick .py .sym{color:#1d2125;background:var(--lc)}
+.pick button:hover .sym{opacity:.6}
+.pick button.sel{border-color:color-mix(in srgb,var(--lc) 60%,transparent)}
+.pick button.sel .sym{opacity:1;box-shadow:inset 0 -8px 14px rgba(0,0,0,.2),0 0 26px var(--lc),0 0 60px color-mix(in srgb,var(--lc) 45%,transparent)}
+.pick b{font-family:"Barlow Condensed",sans-serif;font-size:26px;letter-spacing:.01em}
+.pick span{color:#aeb6bf;opacity:1}
+.pick.compact{border-radius:26px}
+.pick.compact button{min-height:auto;padding:10px 6px;border-radius:18px}
+.pick.compact .sym{width:52px;height:52px;font-size:24px}
+.pick.compact b{font-size:19px}
+.closed{background:color-mix(in srgb,var(--r) 12%,var(--card));border-left:6px solid var(--r);border-radius:12px}
+.extra{background:color-mix(in srgb,var(--ink) 4%,var(--card));border:0}
+.zlist li{background:color-mix(in srgb,var(--ink) 5%,var(--card))}
+.zb button{background:var(--card);border:2px solid var(--line);font-family:"Barlow Condensed",sans-serif;font-size:19px}
+.kform textarea{border:0;box-shadow:2px 6px 14px -6px rgba(0,0,0,.35);border-radius:4px;font-size:18px}
+.mine .kc{border-radius:3px;box-shadow:2px 5px 10px -4px rgba(0,0,0,.35)}
+.room{color:var(--mute)}
+
+/* ---- Beamer ---- */
+.beam,.qrbig .code,.beam .bq{font-family:"Barlow Condensed","Barlow",sans-serif}
+.beam .bq{font-weight:800;letter-spacing:.005em}
+.beam .bv{font-family:"Barlow Condensed",sans-serif}
+.beam{background:radial-gradient(ellipse at 50% 0%,#2a2f35,#14171a 70%)}
+.qrbig p{font-family:"Barlow Condensed",sans-serif;font-size:28px}
+.note{font-family:"Barlow",sans-serif}

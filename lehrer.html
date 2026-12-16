@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -140,12 +140,38 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .beam .zleg small{color:#a3a9b1}
 .beam .zr,.beam .zl{stroke:#fff}.beam .zra{fill:#e6e9ed}.beam .zrb{fill:#d3d9df}.beam .zrc{fill:#f4c9c6}
 .beam .znum circle{fill:#f2f3f5}.beam .znum text{fill:#121417}
+.nav{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.nav .tabs{margin:0}
+.tabs2{display:flex;flex-wrap:wrap;gap:4px}
+.tabs2 button{border:2px solid transparent;background:none;border-radius:10px;padding:8px 12px;min-height:44px;font-weight:600;color:var(--mute)}
+.tabs2 button:hover{color:var(--ink)}
+.tabs2 button[aria-selected=true]{border-color:var(--ink);color:var(--ink)}
+.hsel{background:#30353b;color:#f2f4f6;border:2px solid #3d434a;border-radius:10px;min-height:44px;padding:8px 10px;font-size:16px;font-weight:600}
+.hbtn{border:2px solid #4a5058;background:none;color:#f2f4f6;border-radius:10px;min-height:44px;padding:8px 14px;font-weight:700}
+.hbtn:hover{border-color:#c3cad1}
+.hbtn.prim{background:var(--y);border-color:var(--y);color:#1d2125}
+.howto{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--y) 14%,var(--card));border-left:6px solid var(--y);border-radius:14px;padding:14px 18px;margin-bottom:20px}
+.howto ol{margin:0;padding-left:22px;display:grid;gap:4px}
 .close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css?v=13">
 </head>
 <body>
+<header class="sign">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div><h1>Ampel</h1><p>Lehrerbereich</p></div>
+    <div class="right" id="hright" hidden>
+      <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
+      <select id="clsel" aria-label="Klasse wählen" class="hsel"></select>
+      <button class="hbtn" id="showqr">QR-Code zeigen</button>
+      <button class="hbtn prim" id="showbeam">Beamer-Ansicht</button>
+    </div>
+  </div>
+</header>
 <div class="band">
-  <h1>Ampel – Lehrkraft</h1>
 
   <section id="v-lock" hidden>
     <p class="lead" id="locktxt"></p>
@@ -158,17 +184,26 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
   </section>
 
   <section id="v-main" hidden>
-    <div class="top">
-      <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
-      <select id="clsel" aria-label="Klasse wählen"></select>
-      <button class="ghost" id="showqr">QR-Code zeigen</button>
-      <button class="btn" id="showbeam">Beamer-Ansicht</button>
-    </div>
+    <nav class="nav">
+      <div class="tabs" role="tablist" aria-label="Methoden">
+        <button role="tab" id="tA" aria-selected="true">Ampel</button>
+        <button role="tab" id="tK" aria-selected="false">Kartenabfrage</button>
+        <button role="tab" id="tZ" aria-selected="false">Zielscheibe</button>
+      </div>
+      <div class="tabs2" role="tablist" aria-label="Werkzeuge">
+        <button role="tab" id="tT" aria-selected="false">Timer &amp; Phase</button>
+        <button role="tab" id="tH" aria-selected="false">Verlauf</button>
+        <button role="tab" id="tS" aria-selected="false">Klassen &amp; Einstellungen</button>
+      </div>
+    </nav>
 
-    <div class="tabs" role="tablist">
-      <button role="tab" id="tA" aria-selected="true">Ampel</button>
-      <button role="tab" id="tK" aria-selected="false">Kartenabfrage</button>
-      <button role="tab" id="tZ" aria-selected="false">Zielscheibe</button>
+    <div class="howto" id="howto" hidden>
+      <ol>
+        <li><b>QR-Code zeigen</b> – die Schüler scannen ihn mit der Ampel-App.</li>
+        <li><b>Methode wählen</b> – Ampel, Kartenabfrage oder Zielscheibe.</li>
+        <li><b>Starten</b> – die Ergebnisse erscheinen hier live. Mit „Beamer-Ansicht“ zeigst du sie der Klasse.</li>
+      </ol>
+      <button class="ghost" id="howtox">Verstanden</button>
     </div>
     <div class="grid">
       <div class="side">
@@ -291,6 +326,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
           </div>
         </div>
 
+        <div id="tabT" hidden>
         <div class="card">
           <h2>Timer</h2>
           <div class="pre" id="pre"></div>
@@ -309,23 +345,19 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
           <p class="hint" id="phtext"></p>
         </div>
 
+        </div>
+
+        <div id="tabS" hidden>
         <div class="card">
           <h2>Schüler beitreten lassen</h2>
           <div class="join">
             <div id="qr" aria-label="QR-Code zum Beitreten"></div>
             <div>
               <p class="hint" style="margin:0 0 6px">Raumcode dieser Klasse</p>
-              <div class="code" id="code"></div>
+              <div class="code plate" id="code"></div>
               <p class="url" id="url"></p>
             </div>
           </div>
-        </div>
-
-        <div class="card">
-          <h2>Verlauf</h2>
-          <p class="hint" style="margin:0 0 12px">Jede Runde dieser Klasse mit Ergebnis. Wird nur auf diesem Gerät gespeichert.</p>
-          <ul class="list hist" id="hist"></ul>
-          <div class="btns" style="margin-top:12px"><button class="ghost" id="hcopy">Als Text kopieren</button><button class="ghost" id="hclear">Verlauf löschen</button><span class="hint" id="hmsg"></span></div>
         </div>
 
         <div class="card">
@@ -351,7 +383,18 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
           </details>
         </div>
 
-        <button class="ghost" id="logout">Sperren</button>
+        <button class="ghost" id="logout">Lehrerbereich sperren</button>
+        </div>
+
+        <div id="tabH" hidden>
+        <div class="card">
+          <h2>Verlauf</h2>
+          <p class="hint" style="margin:0 0 12px">Jede Runde dieser Klasse mit Ergebnis. Wird nur auf diesem Gerät gespeichert.</p>
+          <ul class="list hist" id="hist"></ul>
+          <div class="btns" style="margin-top:12px"><button class="ghost" id="hcopy">Als Text kopieren</button><button class="ghost" id="hclear">Verlauf löschen</button><span class="hint" id="hmsg"></span></div>
+        </div>
+
+        </div>
       </div>
     </div>
   </section>
@@ -361,7 +404,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
   <button class="close" data-close>Schließen</button>
   <p>Scannen und Farbe wählen</p>
   <div id="qr2"></div>
-  <div class="code" id="code2"></div>
+  <div class="code plate" id="code2"></div>
 </div>
 
 <div class="overlay beam" id="beam" role="dialog" aria-label="Beamer-Ansicht">
@@ -384,8 +427,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=12"></script>
-<script src="shared.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="shared.js?v=13"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -474,7 +517,7 @@ function onConn(c){
   subscribeRoom();
 }
 function main(){
-  $('#v-lock').hidden=true;$('#v-main').hidden=false;
+  $('#v-lock').hidden=true;$('#v-main').hidden=false;$('#hright').hidden=false;$('#howto').hidden=!!A.store('howto');
   renderClasses();showJoin();renderHist();setTab(cls().kround?'karten':(cls().zround?'ziel':'ampel'));drawBoard();drawZ();draw();
   const sv=A.store('tserver')||{};$('#surl').value=sv.url||'';$('#suser').value=sv.user||'';$('#spass').value=sv.pass||'';
   if(!conn)conn=A.connect(onConn,status,sv.url?{brokers:[sv.url],username:sv.user||'',password:sv.pass||''}:{username:'',password:''});
@@ -693,8 +736,10 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 
 /* ---- Reiter ---- */
 function setTab(t){
-  tab=t;$('#tabA').hidden=t!=='ampel';$('#tabK').hidden=t!=='karten';$('#tabZ').hidden=t!=='ziel';$('#v-main .grid').classList.toggle('wide',t!=='ampel');
-  $('#tA').setAttribute('aria-selected',t==='ampel');$('#tK').setAttribute('aria-selected',t==='karten');$('#tZ').setAttribute('aria-selected',t==='ziel');
+  tab=t;
+  const TB={ampel:['#tabA','#tA'],karten:['#tabK','#tK'],ziel:['#tabZ','#tZ'],tools:['#tabT','#tT'],verlauf:['#tabH','#tH'],klassen:['#tabS','#tS']};
+  Object.entries(TB).forEach(([k,[p,b]])=>{$(p).hidden=k!==t;$(b).setAttribute('aria-selected',k===t)});
+  $('#v-main .grid').classList.toggle('wide',t!=='ampel'&&t!=='tools');
   $('#tZ').innerHTML='Zielscheibe'+(cls().zround?'<span class="live" title="läuft gerade"></span>':'');
   const a=cls().round.open,k=!!cls().kround;
   $('#tA').innerHTML='Ampel'+(a?'<span class="live" title="Abstimmung offen"></span>':'');
@@ -703,6 +748,10 @@ function setTab(t){
 $('#tA').addEventListener('click',()=>{setTab('ampel');draw()});
 $('#tK').addEventListener('click',()=>{setTab('karten');draw()});
 $('#tZ').addEventListener('click',()=>{setTab('ziel');draw()});
+$('#tT').addEventListener('click',()=>{setTab('tools');draw()});
+$('#tH').addEventListener('click',()=>{setTab('verlauf');draw()});
+$('#tS').addEventListener('click',()=>{setTab('klassen');draw()});
+$('#howtox').addEventListener('click',()=>{A.store('howto',1);$('#howto').hidden=true});
 $('#toggle').addEventListener('click',()=>{
   const r=cls().round;r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
 });
@@ -786,7 +835,7 @@ $('#tstop').addEventListener('click',()=>{tRun=false;tLeft=0;tEnd=0;clearInterva
 function joinUrl(){return new URL('index.html?raum='+cls().room,location.href).href}
 function showJoin(){
   const url=joinUrl();
-  $('#code').textContent=cls().room;$('#url').textContent=url;$('#code2').textContent='Raumcode: '+cls().room;
+  $('#code').textContent=cls().room;$('#url').textContent=url;$('#code2').textContent=cls().room;
   [['#qr',340],['#qr2',800]].forEach(([s,w])=>{const q=$(s);q.innerHTML='';
     if(window.QRCode)new QRCode(q,{text:url,width:w,height:w,correctLevel:QRCode.CorrectLevel.M});else q.textContent='QR-Code braucht Internet'});
 }
