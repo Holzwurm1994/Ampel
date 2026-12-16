@@ -114,32 +114,42 @@ window.AMPEL = (() => {
     const n = Math.max(1, o.n | 0), min = o.min ?? 1, max = o.max ?? 5, steps = Math.max(2, max - min + 1), parts = [];
     const rad = v => ((max - v) + 0.5) / steps * ZR;
     const pt = (i, v, da, dr) => { const a = zAngle(i, n) + (da || 0), r = Math.max(0, rad(v) + (dr || 0)); return [Math.cos(a) * r, Math.sin(a) * r]; };
+    const f = x => x.toFixed(2);
+    /* Dartscheibe: schwarzer Rand mit Zahlen, Felder abwechselnd schwarz/creme,
+       zwei Ringe rot/grün (wie Doppel- und Dreifach-Ring), in der Mitte Bull und Bullseye */
+    parts.push(`<circle r="${ZR + 28}" class="zrim"/>`);
+    const mid = steps > 4 ? Math.floor((steps - 2) / 2) : -1;
     for (let k = 0; k < steps; k++) {
-      const r = ZR * (steps - k) / steps, cls = k === steps - 1 ? 'zrc' : (k % 2 ? 'zrb' : 'zra');
-      parts.push(`<circle r="${r.toFixed(1)}" class="zr ${cls}"/>`);
+      const r1 = ZR * (steps - k) / steps, r0 = ZR * (steps - k - 1) / steps;
+      if (k === steps - 1) { parts.push(`<circle r="${f(r1)}" class="zbe"/>`); continue; }
+      if (k === steps - 2 && steps > 2) { parts.push(`<circle r="${f(r1)}" class="zbu"/>`); continue; }
+      const score = k === 0 || k === mid;
+      for (let i = 0; i < n; i++) {
+        const a0 = (-90 + i * 360 / n) * Math.PI / 180, a1 = (-90 + (i + 1) * 360 / n) * Math.PI / 180, big = 360 / n > 180 ? 1 : 0;
+        const cls = score ? (i % 2 ? 'zfg' : 'zfr') : (i % 2 ? 'zfc' : 'zfb');
+        if (n === 1) { parts.push(`<circle r="${f(r1)}" class="${cls}"/>`); continue; }
+        parts.push(`<path class="${cls}" d="M${f(Math.cos(a0) * r1)} ${f(Math.sin(a0) * r1)}A${f(r1)} ${f(r1)} 0 ${big} 1 ${f(Math.cos(a1) * r1)} ${f(Math.sin(a1) * r1)}L${f(Math.cos(a1) * r0)} ${f(Math.sin(a1) * r0)}A${f(r0)} ${f(r0)} 0 ${big} 0 ${f(Math.cos(a0) * r0)} ${f(Math.sin(a0) * r0)}Z"/>`);
+      }
     }
-    for (let i = 0; i < n; i++) {
-      const a = (-90 + i * 360 / n) * Math.PI / 180;
-      parts.push(`<line x1="0" y1="0" x2="${(Math.cos(a) * ZR).toFixed(1)}" y2="${(Math.sin(a) * ZR).toFixed(1)}" class="zl"/>`);
+    for (let k = 0; k < steps; k++) parts.push(`<circle r="${f(ZR * (steps - k) / steps)}" class="zw"/>`);
+    if (n > 1) for (let i = 0; i < n; i++) {
+      const a = (-90 + i * 360 / n) * Math.PI / 180, r0 = ZR * 2 / steps;
+      parts.push(`<line x1="${f(Math.cos(a) * r0)}" y1="${f(Math.sin(a) * r0)}" x2="${f(Math.cos(a) * ZR)}" y2="${f(Math.sin(a) * ZR)}" class="zw"/>`);
     }
-    const band = ZR / steps;
+    const band = ZR / steps, ms = o.means || [];
+    const mpts = ms.map((m, i) => m == null ? null : pt(i, m)), mok = mpts.filter(Boolean);
+    if (n >= 3 && mok.length === n) parts.push(`<polygon class="zm" points="${mok.map(p => p.map(f).join(',')).join(' ')}"/>`);
     (o.dots || []).forEach(d => {
       const h = hash(d.key + '|' + d.i), span = Math.PI * 2 / n;
       const [x, y] = pt(d.i, d.v, ((h % 1000) / 1000 - 0.5) * span * 0.7, ((Math.floor(h / 1000) % 100) / 100 - 0.5) * band * 0.6);
-      parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.min(5.5, band * 0.32).toFixed(1)}" class="zd"/>`);
+      parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${Math.min(5.5, Math.max(3, band * 0.32)).toFixed(1)}" class="zd"/>`);
     });
-    const ms = o.means || [];
-    if (ms.some(m => m != null)) {
-      const pts = ms.map((m, i) => m == null ? null : pt(i, m));
-      const ok = pts.filter(Boolean);
-      if (n >= 3 && ok.length === n) parts.push(`<polygon class="zm" points="${ok.map(p => p.map(x => x.toFixed(1)).join(',')).join(' ')}"/>`);
-      pts.forEach(p => { if (p) parts.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="8" class="zmd"/>`); });
-    }
+    mpts.forEach(p => { if (p) parts.push(`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="8" class="zmd"/>`); });
     for (let i = 0; i < n; i++) {
-      const a = zAngle(i, n), x = Math.cos(a) * (ZR + 16), y = Math.sin(a) * (ZR + 16);
-      parts.push(`<g class="znum"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12"/><text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle">${i + 1}</text></g>`);
+      const a = zAngle(i, n), x = Math.cos(a) * (ZR + 14), y = Math.sin(a) * (ZR + 14);
+      parts.push(`<text class="znum" x="${f(x)}" y="${f(y + 6)}" text-anchor="middle">${i + 1}</text>`);
     }
-    return `<svg viewBox="-172 -172 344 344" class="zsvg" role="img" aria-label="Zielscheibe">${parts.join('')}</svg>`;
+    return `<svg viewBox="-182 -182 364 364" class="zsvg" role="img" aria-label="Zielscheibe">${parts.join('')}</svg>`;
   }
   /* Farbe für einen Skalenwert: rot (niedrig) bis grün (hoch) */
   function zColor(v, min, max) { const t = max > min ? (v - min) / (max - min) : 1; return `hsl(${Math.round(t * 135)} 68% ${t > .4 && t < .7 ? 46 : 44}%)`; }
