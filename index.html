@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=12">
 <style>
 .q{font-size:22px;font-weight:800;line-height:1.25;margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--line);text-wrap:balance}
 .q:empty{display:none}
@@ -64,7 +64,18 @@
 .pick.compact span{display:none}
 .pick.compact .sym{width:34px;height:34px;font-size:20px}
 .pick.compact b{font-size:16px}
-#uiK{margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+#uiK,#uiZ{margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.zwrap{max-width:400px;margin:6px auto 14px;padding:0 6px}
+.zlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.zlist li{padding:12px;border-radius:14px;background:var(--line)}
+.zlist .zt{display:flex;gap:10px;align-items:baseline;font-weight:700}
+.zlist .zt i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-style:normal;font-size:14px}
+.zlist .zv{margin:4px 0 8px 36px;color:var(--mute);font-size:14px}
+.zb{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:6px;margin-left:36px}
+.zb button{min-height:44px;border:2px solid transparent;border-radius:10px;background:var(--bg);font-weight:800}
+.zb button[aria-pressed=true]{background:var(--pc,var(--g));color:#fff;border-color:var(--ink)}
+.zb button:disabled{opacity:.5}
+.zscale{display:flex;justify-content:space-between;margin:4px 0 0 36px;font-size:12px;color:var(--mute)}
 .room{font-size:14px;color:var(--mute);margin-top:22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .scan{position:fixed;inset:0;z-index:10;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));color:#fff;text-align:center}
 .scan.on{display:flex}
@@ -114,6 +125,15 @@
     </form>
     </div>
 
+    <div id="uiZ" hidden>
+      <h2 class="sh">Feedback</h2>
+      <p class="q" id="zqq"></p>
+      <p class="closed" id="zclosed" hidden>Die Abfrage ist geschlossen. Du kannst nichts mehr ändern.</p>
+      <ol class="zlist" id="zlist"></ol>
+      <p class="sent" id="zsent"></p>
+      <div class="res" id="zres" hidden><h3>Ergebnis der Klasse</h3><div class="zwrap" id="zresb"></div><ol class="zlist" id="zresl"></ol></div>
+    </div>
+
     <div id="uiK" hidden>
       <h2 class="sh">Kartenabfrage</h2>
       <p class="q" id="kqq"></p>
@@ -145,15 +165,15 @@
 <button class="full" id="full" aria-label="Zurück zur Auswahl"><span class="big" id="fs"></span><span class="word" id="fw"></span><small>Tippen zum Zurückgehen</small></button>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
-<script src="config.js?v=10"></script>
-<script src="shared.js?v=10"></script>
+<script src="config.js?v=12"></script>
+<script src="shared.js?v=12"></script>
 <script>
 {
 const A=window.AMPEL, $=s=>document.querySelector(s);
 const C={g:{n:'Grün',s:'✓',bg:'var(--g)',fg:'#fff'},y:{n:'Gelb',s:'?',bg:'var(--y)',fg:'#1b1500'},r:{n:'Rot',s:'!',bg:'var(--r)',fg:'#fff'}};
 let id=A.store('sid'); if(!id){id=A.code(12);A.store('sid',id)}
 let room=A.cleanRoom(new URLSearchParams(location.search).get('raum'))||A.store('room')||'';
-let round=null, kround=null, choice=null, conn=null, wl=null, extra={n:'',h:false,p:A.store('place')||''};
+let round=null, kround=null, zround=null, choice=null, conn=null, wl=null, extra={n:'',h:false,p:A.store('place')||''};
 
 function show(){
   $('#v-join').hidden=!!room; $('#v-vote').hidden=!room;
@@ -172,19 +192,31 @@ function applyRound(){
   $('#q').textContent=round?round.q:'';
   $('#closed').hidden=open;
   document.querySelectorAll('.pick button').forEach(b=>b.disabled=!open);
-  $('#uiK').hidden=!K;$('#ah').hidden=!K;
-  document.querySelector('.pick').classList.toggle('compact',K);
-  if(K&&$('#uiK').nextElementSibling!==$('#uiA'))$('#uiA').before($('#uiK'));
+  const Z=!!zround;
+  $('#uiK').hidden=!K;$('#uiZ').hidden=!Z;$('#ah').hidden=!(K||Z);
+  document.querySelector('.pick').classList.toggle('compact',K||Z);
+  [K&&$('#uiK'),Z&&$('#uiZ')].forEach(el=>{if(el)$('#uiA').before(el)});
+  renderZ();
   $('#kqq').textContent=K?kround.q:'';$('#kclosed').hidden=!K||kopen;
   $('#ktext').disabled=!kopen||mine.length>=MAXK;$('#ksend').disabled=!kopen||mine.length>=MAXK;
   renderMine();
   $('#extra').hidden=!open||!(choice==='y'||choice==='r');
 }
 function onConn(c){
-  c.subscribe(topic()+'/round');c.subscribe(topic()+'/kround');c.subscribe(topic()+'/board');
+  c.subscribe(topic()+'/round');c.subscribe(topic()+'/kround');c.subscribe(topic()+'/board');c.subscribe(topic()+'/zround');c.subscribe(topic()+'/zboard');
   c.removeAllListeners('message');
   c.on('message',(t,m)=>{
     if(t===topic()+'/board'){renderBoard(A.json(String(m)));return}
+    if(t===topic()+'/zboard'){zboard=A.json(String(m));renderZ();return}
+    if(t===topic()+'/zround'){
+      const j=A.json(String(m)),z=j&&j.id&&Array.isArray(j.items)?{id:String(j.id),q:String(j.q||''),open:j.open!==false,items:j.items.slice(0,12).map(String),min:Number.isFinite(+j.min)?+j.min:1,max:Number.isFinite(+j.max)?+j.max:5,lo:String(j.lo||''),hi:String(j.hi||'')}:null;
+      if(!z||!zround||z.id!==zround.id){
+        const st=A.store('zvals');zvals=(z&&st&&st.r===z.id&&st.room===room&&st.sid===id)?st.v:[];
+        if(z&&zround)try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
+        $('#zsent').textContent='';
+      }
+      zround=z;applyRound();if(zround&&zround.open&&zvals.some(v=>v!=null))sendZ(true);return;
+    }
     if(t===topic()+'/kround'){
       const j=A.json(String(m)),k=j&&j.id?{id:String(j.id),q:String(j.q||''),open:j.open!==false,share:!!j.share}:null;
       if(kround&&(!k||k.id!==kround.id)){mine=[];A.store('mycards',null);$('#ksent').textContent='';renderBoard(null);if(k)try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}}
@@ -271,6 +303,32 @@ function renderBoard(b){
   $('#resb').innerHTML=b.groups.filter(g=>g.cards&&g.cards.length).map(g=>`<div class="grp"><h4>${A.esc(g.title)}</h4><div class="cards">${g.cards.map(k=>`<div class="kc" style="background:${KC[k.col]||KC.gelb}">${A.esc(k.text)}</div>`).join('')}</div></div>`).join('');
 }
 
+/* ---- Feedback mit Skala (Ergebnis als Zielscheibe) ---- */
+let zvals=[],zboard=null,zT=0;
+const zf=x=>String(Math.round(x*10)/10).replace('.',',');
+function renderZ(){
+  if(!zround){$('#zlist').innerHTML='';$('#zres').hidden=true;return}
+  const {min,max}=zround,open=zround.open,vals=[];for(let v=min;v<=max;v++)vals.push(v);
+  $('#zqq').textContent=zround.q;$('#zqq').hidden=!zround.q;$('#zclosed').hidden=open;
+  $('#zlist').innerHTML=zround.items.map((t,i)=>`<li><div class="zt"><i>${i+1}</i><span>${A.esc(t)}</span></div><div class="zv">${zvals[i]!=null?'Deine Punkte: '+zvals[i]+' von '+max:'noch offen'}</div><div class="zb" role="group" aria-label="Punkte für Frage ${i+1}" style="grid-template-columns:repeat(${vals.length<=6?vals.length:Math.ceil(vals.length/2)},minmax(0,1fr))">${vals.map(v=>`<button type="button" data-zi="${i}" data-zv="${v}" aria-pressed="${zvals[i]===v}" style="--pc:${A.zColor(v,min,max)}"${open?'':' disabled'}>${v}</button>`).join('')}</div><div class="zscale"><span>${A.esc(zround.lo||String(min))}</span><span>${A.esc(zround.hi||String(max))}</span></div></li>`).join('');
+  const b=zboard,ok=b&&b.r===zround.id&&Array.isArray(b.means);
+  $('#zres').hidden=!ok;
+  if(ok){$('#zresb').innerHTML=A.target({n:zround.items.length,min,max,means:b.means});$('#zresl').innerHTML=zround.items.map((t,i)=>`<li><div class="zt"><i>${i+1}</i><span>${A.esc(t)}</span></div><div class="zv">Klasse: ${b.means[i]==null?'–':zf(b.means[i])} von ${max}${b.n?` · ${b.n} Teilnehmende`:''}</div></li>`).join('')}
+}
+function setZ(i,v){
+  if(!zround||!zround.open)return;
+  zvals[i]=zvals[i]===v?null:v;A.store('zvals',{r:zround.id,room,sid:id,v:zvals});renderZ();
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
+  clearTimeout(zT);zT=setTimeout(()=>sendZ(false),350);
+}
+function sendZ(quiet){
+  const c=conn&&conn.client;if(!zround)return;
+  if(!c||!c.connected){$('#zsent').textContent='Noch nicht verbunden – wird gleich gesendet.';return}
+  c.publish(topic()+'/z/'+id,JSON.stringify({r:zround.id,v:zround.items.map((_,i)=>zvals[i]??null),t:Date.now()}),{retain:true,qos:1});
+  if(!quiet){const k=zround.items.filter((_,i)=>zvals[i]!=null).length;$('#zsent').textContent=`Gespeichert: ${k} von ${zround.items.length} Fragen beantwortet.`}
+}
+$('#zlist').addEventListener('click',e=>{const b=e.target.closest('[data-zv]');if(b)setZ(Number(b.dataset.zi),Number(b.dataset.zv))});
+
 /* ---- Räume ---- */
 $('#joinform').addEventListener('submit',e=>{
   e.preventDefault();const r=A.cleanRoom($('#roomin').value);
@@ -280,8 +338,9 @@ function leaveRoom(){
   const c=conn&&conn.client;
   try{if(c&&c.connected){c.publish(topic()+'/s/'+id,'',{retain:true});mine.forEach(k=>c.publish(topic()+'/k/'+id+'/'+k.cid,'',{retain:true}))}}catch(e){}
   mine=[];A.store('mycards',null);
+  try{c&&c.connected&&c.publish(topic()+'/z/'+id,'',{retain:true})}catch(e){}
   try{conn&&conn.end()}catch(e){}
-  conn=null;room='';round=null;kround=null;choice=null;mark();A.store('room',null);
+  conn=null;room='';round=null;kround=null;zround=null;zvals=[];choice=null;mark();A.store('room',null);
   history.replaceState(null,'',location.pathname);$('#sent').textContent='';$('#q').textContent='';
 }
 function joinRoom(r){if(r===room)return;if(room)leaveRoom();room=r;show()}

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=12">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -117,6 +117,29 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .note::before{content:"";position:absolute;top:-10px;left:50%;width:60px;height:20px;margin-left:-30px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.15);transform:rotate(calc(var(--rot)*-2))}
 @keyframes drop{from{opacity:0;transform:translateY(-12px) rotate(var(--rot))}}
 .cork .bstate{color:#fff;font-size:22px}
+.sets{display:flex;flex-wrap:wrap;gap:8px}
+.sets span{display:inline-flex;align-items:center;border-radius:12px;background:var(--line);overflow:hidden}
+.sets button{border:0;background:none;min-height:44px;padding:8px 12px;font-weight:700}
+.sets button[data-del]{padding:8px 10px;color:var(--mute);font-size:18px}
+.scl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.scl label{display:grid;gap:6px;font-weight:700;font-size:14px}
+.zgrid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:760px){.zgrid{grid-template-columns:minmax(0,1fr)}}
+.zleg{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.zleg li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--line)}
+.zleg i{width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px}
+.zleg b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zleg .dist{grid-column:2/4;display:flex;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.zleg .dist span{display:block;height:100%}
+.zleg small{grid-column:2/4;color:var(--mute)}
+textarea.in{min-height:150px;resize:vertical;line-height:1.5}
+.beam .zgrid{width:min(1300px,96vw);grid-template-columns:minmax(0,min(62vh,560px)) minmax(0,1fr);text-align:left}
+.beam .zleg li{background:#2a2e34;color:#f2f3f5;font-size:clamp(16px,1.6vw,24px)}
+.beam .zleg i{background:#f2f3f5;color:#121417}
+.beam .zleg b{font-size:clamp(22px,2.2vw,32px)}
+.beam .zleg small{color:#a3a9b1}
+.beam .zr,.beam .zl{stroke:#fff}.beam .zra{fill:#e6e9ed}.beam .zrb{fill:#d3d9df}.beam .zrc{fill:#f4c9c6}
+.beam .znum circle{fill:#f2f3f5}.beam .znum text{fill:#121417}
 .close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
 </head>
@@ -145,6 +168,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
     <div class="tabs" role="tablist">
       <button role="tab" id="tA" aria-selected="true">Ampel</button>
       <button role="tab" id="tK" aria-selected="false">Kartenabfrage</button>
+      <button role="tab" id="tZ" aria-selected="false">Zielscheibe</button>
     </div>
     <div class="grid">
       <div class="side">
@@ -189,6 +213,54 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
           <p class="hint" style="margin:0 0 12px">In der Reihenfolge der Anfragen. Wird nicht auf dem Beamer gezeigt.</p>
           <ul class="list" id="queue"></ul>
         </div>
+        </div>
+
+        <div id="tabZ" hidden>
+          <div class="card">
+            <h2>Zielscheibe</h2>
+            <p class="hint" style="margin:0 0 12px">Die Schüler vergeben zu jeder Frage Punkte auf deiner Skala. Das Ergebnis erscheint als Zielscheibe: höchster Wert in der Mitte.</p>
+            <div style="margin-bottom:14px">
+              <p class="hint" style="margin:0 0 8px"><b>Gespeicherte Fragensätze</b> – antippen zum Laden</p>
+              <div class="sets" id="zsets"></div>
+            </div>
+            <form class="qrow" id="zform">
+              <input class="in" id="zq" maxlength="160" placeholder="Überschrift, z. B. „Feedback zur heutigen Stunde“" autocomplete="off">
+              <textarea class="in" id="zitems" maxlength="1400" placeholder="Eine Feedbackfrage pro Zeile (2 bis 12), z. B.&#10;Ich habe die Inhalte verstanden.&#10;Das Tempo war angemessen."></textarea>
+              <div class="scl">
+                <label>Skala
+                  <select id="zscale">
+                    <option value="1-5">1 bis 5</option>
+                    <option value="1-6">1 bis 6</option>
+                    <option value="1-10">1 bis 10</option>
+                    <option value="0-10">0 bis 10</option>
+                    <option value="x">Eigene …</option>
+                  </select>
+                </label>
+                <label id="zmmw" hidden>Von – bis
+                  <span class="btns" style="flex-wrap:nowrap"><input class="in" id="zmin" type="number" min="0" max="19" value="1" style="width:80px"><span>–</span><input class="in" id="zmax" type="number" min="1" max="20" value="5" style="width:80px"></span>
+                </label>
+                <label>Niedrigster Wert bedeutet<input class="in" id="zlo" maxlength="30" placeholder="z. B. trifft nicht zu" autocomplete="off"></label>
+                <label>Höchster Wert bedeutet<input class="in" id="zhi" maxlength="30" placeholder="z. B. trifft voll zu" autocomplete="off"></label>
+              </div>
+              <div class="btns">
+                <button class="btn" type="submit">Abfrage starten</button>
+                <button class="ghost" type="button" id="zsave">Als Fragensatz speichern</button>
+                <button class="ghost" type="button" id="ztoggle">Schließen</button>
+                <button class="ghost" type="button" id="zend">Beenden</button>
+                <span class="state" id="zstate"></span>
+              </div>
+              <label class="chk2"><input type="checkbox" id="zshare"> Ergebnis auf den Schüler-Handys anzeigen</label>
+              <p class="err" id="zerr"></p>
+            </form>
+          </div>
+          <div class="card">
+            <div class="btns" style="justify-content:space-between;margin-bottom:12px">
+              <h2 style="margin:0">Ergebnis</h2>
+              <span class="count" id="zcount">0 Teilnehmende</span>
+            </div>
+            <p class="hint" style="margin:0 0 12px" id="zhint">Blaue Punkte = einzelne Antworten, rote Linie = Durchschnitt der Klasse.</p>
+            <div class="zgrid"><div id="ztgt"></div><ol class="zleg" id="zleg"></ol></div>
+          </div>
         </div>
 
         <div id="tabK" hidden>
@@ -305,14 +377,15 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <p class="bstate" id="bstate"></p>
     </div>
   </div>
+  <div class="zgrid" id="bZ" hidden><div id="bztgt"></div><ol class="zleg" id="bzleg"></ol></div>
   <div class="kq" id="bK" hidden><div class="cork" id="bboard"></div></div>
   <div class="bt" id="bt"></div>
 </div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=10"></script>
-<script src="shared.js?v=10"></script>
+<script src="config.js?v=12"></script>
+<script src="shared.js?v=12"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -330,13 +403,14 @@ classes.forEach(c=>{
   delete c.round.mode;delete c.round.share;
   if(c.kround===undefined)c.kround=null;
   c.board=c.board||{r:c.kround?c.kround.id:'',groups:[],assign:{},hidden:[]};
+  if(c.zround===undefined)c.zround=null;
 });
 let cur=A.store('curclass');if(!classes.some(c=>c.id===cur))cur=classes[0].id;
 function cls(){return classes.find(c=>c.id===cur)}
 function save(){A.store('classes',classes);A.store('curclass',cur)}
 save();
 
-let votes={},seen=new Set(),done=new Set(),conn=null,phase=null,subRoom=null,cards={},seenK=new Set(),tab=null;
+let votes={},seen=new Set(),done=new Set(),conn=null,phase=null,subRoom=null,cards={},seenK=new Set(),zv={},seenZ=new Set(),tab=null;
 const KC={gelb:'#fff3a6',blau:'#cfe6ff',gruen:'#cdf3d2',rosa:'#ffd6e4'};
 
 /* ---- PIN ---- */
@@ -368,14 +442,21 @@ function pubK(){const c=client(),k=cls().kround;if(c)c.publish(T()+'/kround',k?J
 function subscribeRoom(){
   const c=client();if(!c)return;
   if(subRoom&&subRoom!==cls().room){try{c.unsubscribe(T(subRoom)+'/s/+')}catch(e){}}
-  if(subRoom&&subRoom!==cls().room){try{c.unsubscribe(T(subRoom)+'/k/+/+')}catch(e){}}
-  subRoom=cls().room;c.subscribe(T()+'/s/+');c.subscribe(T()+'/k/+/+');pubRound();pubK();pubBoard(true);
+  if(subRoom&&subRoom!==cls().room){try{c.unsubscribe(T(subRoom)+'/k/+/+');c.unsubscribe(T(subRoom)+'/z/+')}catch(e){}}
+  subRoom=cls().room;c.subscribe(T()+'/s/+');c.subscribe(T()+'/k/+/+');c.subscribe(T()+'/z/+');pubRound();pubK();pubBoard(true);pubZ();pubZB();
 }
 function onConn(c){
   subRoom=null;
   c.removeAllListeners('message');
   c.on('message',(t,m)=>{
     const parts=t.split('/');if(parts[1]!==cls().room)return;
+    if(parts[2]==='z'&&parts.length===4){
+      const sid=parts[3],s=String(m),z=cls().zround;seenZ.add(sid);
+      const v=s?A.json(s):null;
+      if(v&&z&&v.r===z.id&&Array.isArray(v.v))zv[sid]=z.items.map((_,i)=>{const r=v.v[i];if(r==null)return null;const x=Math.round(Number(r));return x>=z.min&&x<=z.max?x:null});
+      else delete zv[sid];
+      drawZ();pubZB();return;
+    }
     if(parts[2]==='k'&&parts.length===5){
       const key=parts[3]+'/'+parts[4],s=String(m);seenK.add(key);
       const v=s?A.json(s):null;
@@ -394,7 +475,7 @@ function onConn(c){
 }
 function main(){
   $('#v-lock').hidden=true;$('#v-main').hidden=false;
-  renderClasses();showJoin();renderHist();setTab(cls().kround?'karten':'ampel');drawBoard();draw();
+  renderClasses();showJoin();renderHist();setTab(cls().kround?'karten':(cls().zround?'ziel':'ampel'));drawBoard();drawZ();draw();
   const sv=A.store('tserver')||{};$('#surl').value=sv.url||'';$('#suser').value=sv.user||'';$('#spass').value=sv.pass||'';
   if(!conn)conn=A.connect(onConn,status,sv.url?{brokers:[sv.url],username:sv.user||'',password:sv.pass||''}:{username:'',password:''});
 }
@@ -412,7 +493,7 @@ function saveK(){
   const r=cls().kround;if(!r)return;const g=groupsOut();if(!g.reduce((a,x)=>a+x.cards.length,0))return;
   putHist({id:r.id,t:Date.now(),q:r.q,type:'karten',groups:g.map(x=>({title:x.title,cards:x.cards.map(k=>k.text)}))});
 }
-function saveHistory(){saveA();saveK()}
+function saveHistory(){saveA();saveK();if(typeof saveZ==='function')saveZ()}
 function clearK(){const c=client();if(c)seenK.forEach(k=>c.publish(T()+'/k/'+k,'',{retain:true}));cards={};seenK=new Set()}
 function newRound(q){
   saveA();
@@ -435,6 +516,95 @@ $('#kform').addEventListener('submit',e=>{e.preventDefault();newK($('#kq').value
 $('#ktoggle').addEventListener('click',()=>{const r=cls().kround;if(!r)return;r.open=!r.open;if(!r.open)saveK();save();pubK();draw()});
 $('#kend').addEventListener('click',e=>twice(e.currentTarget,'Wirklich beenden?',endK));
 $('#kshare').addEventListener('change',e=>{const r=cls().kround;if(!r)return;r.share=e.target.checked;save();pubK();pubBoard(true)});
+
+/* ---- Zielscheibe ---- */
+const fmtN=x=>x.toFixed(1).replace('.',',');
+const ZDEF=[
+  {name:'Stundenfeedback',q:'Feedback zur heutigen Stunde',items:['Ich habe die Inhalte verstanden.','Das Tempo war angemessen.','Die Materialien waren hilfreich.','Ich konnte mich gut beteiligen.','Ich weiß, wofür ich das brauche.'],min:1,max:5,lo:'trifft nicht zu',hi:'trifft voll zu'},
+  {name:'Selbsteinschätzung',q:'Wie sicher bin ich?',items:['Ich kann die Fachbegriffe erklären.','Ich kann eine Aufgabe allein lösen.','Ich kann mein Vorgehen begründen.','Ich fühle mich gut auf die Prüfung vorbereitet.'],min:1,max:10,lo:'unsicher',hi:'sehr sicher'},
+  {name:'Gruppenarbeit',q:'Rückblick auf die Gruppenarbeit',items:['Alle haben mitgearbeitet.','Wir haben gut kommuniziert.','Die Aufgaben waren klar verteilt.','Ich bin mit unserem Ergebnis zufrieden.'],min:1,max:5,lo:'trifft nicht zu',hi:'trifft voll zu'}
+];
+let zsets=A.store('zsets');if(!Array.isArray(zsets)){zsets=ZDEF;A.store('zsets',zsets)}
+function renderSets(){$('#zsets').innerHTML=zsets.length?zsets.map((z,i)=>`<span><button type="button" data-load="${i}" title="${E(z.items.length+' Fragen, Skala '+z.min+'–'+z.max)}">${E(z.name)}</button><button type="button" data-del="${i}" aria-label="${E(z.name)} löschen" title="Löschen">×</button></span>`).join(''):'<p class="empty">Noch keine Fragensätze.</p>'}
+function scaleUi(){const x=$('#zscale').value==='x';$('#zmmw').hidden=!x;if(!x){const [a,b]=$('#zscale').value.split('-');$('#zmin').value=a;$('#zmax').value=b}}
+$('#zscale').addEventListener('change',scaleUi);
+function formGet(){
+  const items=$('#zitems').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.slice(0,110));
+  const min=Math.round(+$('#zmin').value),max=Math.round(+$('#zmax').value);
+  return{q:$('#zq').value.trim().slice(0,160),items,min,max,lo:$('#zlo').value.trim().slice(0,30),hi:$('#zhi').value.trim().slice(0,30)};
+}
+function formCheck(f){
+  if(f.items.length<2||f.items.length>12)return'Bitte 2 bis 12 Fragen eintragen, eine pro Zeile.';
+  if(!Number.isFinite(f.min)||!Number.isFinite(f.max)||f.min<0||f.max>20||f.max-f.min<1||f.max-f.min>19)return'Die Skala muss mindestens 2 und höchstens 20 Stufen haben (Werte 0 bis 20).';
+  return'';
+}
+function formSet(z){
+  $('#zq').value=z.q||'';$('#zitems').value=z.items.join('\n');$('#zlo').value=z.lo||'';$('#zhi').value=z.hi||'';
+  const key=z.min+'-'+z.max,opt=[...$('#zscale').options].some(o=>o.value===key);
+  $('#zscale').value=opt?key:'x';$('#zmin').value=z.min;$('#zmax').value=z.max;$('#zmmw').hidden=opt;
+}
+$('#zsets').addEventListener('click',e=>{
+  const l=e.target.closest('[data-load]');if(l){formSet(zsets[l.dataset.load]);$('#zerr').textContent='Fragensatz „'+zsets[l.dataset.load].name+'“ geladen.';return}
+  const d=e.target.closest('[data-del]');if(d)twice(d,'?',()=>{zsets.splice(+d.dataset.del,1);A.store('zsets',zsets);renderSets()});
+});
+let zsArmed=false;
+$('#zsave').addEventListener('click',()=>{
+  const f=formGet(),err=formCheck(f);if(err){$('#zerr').textContent=err;return}
+  const name=(f.q||f.items[0]).slice(0,40),i=zsets.findIndex(z=>z.name===name);
+  const set={name,...f};if(i>=0)zsets[i]=set;else zsets.push(set);
+  A.store('zsets',zsets);renderSets();$('#zerr').textContent='Gespeichert als „'+name+'“.';
+});
+renderSets();
+function zStats(){
+  const z=cls().zround;if(!z)return{means:[],n:0,dist:[]};
+  const rows=Object.values(zv).filter(a=>a.some(x=>x!=null));
+  const means=z.items.map((_,i)=>{const v=rows.map(a=>a[i]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null});
+  const dist=z.items.map((_,i)=>{const d={};rows.forEach(a=>{if(a[i]!=null)d[a[i]]=(d[a[i]]||0)+1});return d});
+  const cnt=z.items.map((_,i)=>rows.filter(a=>a[i]!=null).length);
+  return{means,n:rows.length,dist,cnt};
+}
+function pubZ(){const c=client(),z=cls().zround;if(c)c.publish(T()+'/zround',z?JSON.stringify(z):'',{retain:true,qos:1})}
+let pzT=0;
+function pubZB(now){
+  clearTimeout(pzT);
+  const go=()=>{const c=client(),z=cls().zround;if(!c)return;const st=zStats();
+    c.publish(T()+'/zboard',(z&&z.share)?JSON.stringify({r:z.id,means:st.means.map(m=>m==null?null:Math.round(m*10)/10),n:st.n}):'',{retain:true,qos:1})};
+  if(now)go();else pzT=setTimeout(go,500);
+}
+function legHtml(z,st){
+  const vals=[];for(let v=z.min;v<=z.max;v++)vals.push(v);
+  return z.items.map((t,i)=>{const d=st.dist[i],c=st.cnt[i]||0;
+    return `<li><i>${i+1}</i><span>${E(t)}</span><b>${st.means[i]==null?'–':fmtN(st.means[i])}<small style="font-weight:600"> / ${z.max}</small></b><div class="dist" title="Verteilung ${z.min} bis ${z.max}">${c?vals.map(v=>d[v]?`<span style="width:${d[v]/c*100}%;background:${A.zColor(v,z.min,z.max)}"></span>`:'').join(''):''}</div><small>${c} Antworten</small></li>`}).join('');
+}
+function drawZ(){
+  const z=cls().zround,st=zStats();
+  const zs=$('#zstate');zs.textContent=!z?'Keine Zielscheibe aktiv':(z.open?'Offen':'Geschlossen');zs.className='state '+(!z?'':(z.open?'open':'shut'));
+  $('#ztoggle').hidden=!z;$('#zend').hidden=!z;if(z)$('#ztoggle').textContent=z.open?'Schließen':'Wieder öffnen';
+  $('#zshare').checked=!!(z&&z.share);$('#zshare').disabled=!z;
+  $('#zcount').textContent=st.n===1?'1 Teilnehmende/r':st.n+' Teilnehmende';
+  if(!z){$('#ztgt').innerHTML='';$('#zleg').innerHTML='<p class="empty">Wähle eine Vorlage oder schreibe eigene Aussagen und starte die Zielscheibe.</p>';$('#bztgt').innerHTML='';$('#bzleg').innerHTML='';return}
+  const dots=[];Object.entries(zv).forEach(([sid,a])=>a.forEach((v,i)=>{if(v!=null)dots.push({i,v,key:sid})}));
+  const svg=A.target({n:z.items.length,min:z.min,max:z.max,dots,means:st.means});
+  $('#zhint').textContent=`Blaue Punkte = einzelne Antworten, rote Linie = Durchschnitt. Mitte = ${z.max}${z.hi?' ('+z.hi+')':''}, außen = ${z.min}${z.lo?' ('+z.lo+')':''}.`;
+  $('#ztgt').innerHTML=svg;$('#bztgt').innerHTML=svg;
+  const lg=legHtml(z,st);$('#zleg').innerHTML=lg;$('#bzleg').innerHTML=lg;
+  if(tab)setTab(tab);
+}
+function clearZ(){const c=client();if(c)seenZ.forEach(sid=>c.publish(T()+'/z/'+sid,'',{retain:true}));zv={};seenZ=new Set()}
+function saveZ(){
+  const z=cls().zround;if(!z)return;const st=zStats();if(!st.n)return;
+  putHist({id:z.id,t:Date.now(),q:z.q,type:'ziel',items:z.items,min:z.min,max:z.max,means:st.means.map(m=>m==null?null:Math.round(m*10)/10),n:st.n});
+}
+$('#zform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=formGet(),err=formCheck(f);if(err){$('#zerr').textContent=err;return}
+  $('#zerr').textContent='';saveZ();clearZ();
+  cls().zround={id:String(Date.now()),...f,open:true,share:false};
+  save();pubZ();pubZB(true);setTab('ziel');drawZ();draw();
+});
+$('#ztoggle').addEventListener('click',()=>{const z=cls().zround;if(!z)return;z.open=!z.open;if(!z.open)saveZ();save();pubZ();drawZ()});
+$('#zend').addEventListener('click',e=>twice(e.currentTarget,'Wirklich beenden?',()=>{saveZ();clearZ();cls().zround=null;save();pubZ();pubZB(true);drawZ();draw()}));
+$('#zshare').addEventListener('change',e=>{const z=cls().zround;if(!z)return;z.share=e.target.checked;save();pubZ();pubZB(true)});
 
 /* ---- Pinnwand ---- */
 function B(){return cls().board}
@@ -523,14 +693,16 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 
 /* ---- Reiter ---- */
 function setTab(t){
-  tab=t;$('#tabA').hidden=t!=='ampel';$('#tabK').hidden=t!=='karten';$('#v-main .grid').classList.toggle('wide',t==='karten');
-  $('#tA').setAttribute('aria-selected',t==='ampel');$('#tK').setAttribute('aria-selected',t==='karten');
+  tab=t;$('#tabA').hidden=t!=='ampel';$('#tabK').hidden=t!=='karten';$('#tabZ').hidden=t!=='ziel';$('#v-main .grid').classList.toggle('wide',t!=='ampel');
+  $('#tA').setAttribute('aria-selected',t==='ampel');$('#tK').setAttribute('aria-selected',t==='karten');$('#tZ').setAttribute('aria-selected',t==='ziel');
+  $('#tZ').innerHTML='Zielscheibe'+(cls().zround?'<span class="live" title="läuft gerade"></span>':'');
   const a=cls().round.open,k=!!cls().kround;
   $('#tA').innerHTML='Ampel'+(a?'<span class="live" title="Abstimmung offen"></span>':'');
   $('#tK').innerHTML='Kartenabfrage'+(k?'<span class="live" title="läuft gerade"></span>':'');
 }
 $('#tA').addEventListener('click',()=>{setTab('ampel');draw()});
 $('#tK').addEventListener('click',()=>{setTab('karten');draw()});
+$('#tZ').addEventListener('click',()=>{setTab('ziel');draw()});
 $('#toggle').addEventListener('click',()=>{
   const r=cls().round;r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
 });
@@ -559,8 +731,9 @@ function draw(){
   ks.textContent=!kr?'Keine Kartenabfrage aktiv':(kr.open?'Abfrage offen':'Abfrage geschlossen');ks.className='state '+(!kr?'':(kr.open?'open':'shut'));
   $('#ktoggle').hidden=!kr;$('#kend').hidden=!kr;if(kr)$('#ktoggle').textContent=kr.open?'Abfrage schließen':'Wieder öffnen';
   $('#kshare').checked=!!(kr&&kr.share);$('#kshare').disabled=!kr;
-  $('#bA').hidden=K;$('#bK').hidden=!K;
-  $('#bq').textContent=K?(kr?kr.q:''):r.q;$('#bstate').textContent=(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
+  const Zt=tab==='ziel',zr=cls().zround;
+  $('#bA').hidden=K||Zt;$('#bK').hidden=!K;$('#bZ').hidden=!Zt;
+  $('#bq').textContent=K?(kr?kr.q:''):Zt?(zr?zr.q||'Zielscheibe':''):r.q;$('#bstate').textContent=(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
   let [v,c]=verdict(n);
   if(phase){v=phase.n;c=phase.c}
   $('#verdict').textContent=v;$('#bv').textContent=v;lamp(c);
@@ -635,10 +808,10 @@ function twice(btn,ask,fn){
 const dfmt=t=>new Date(t).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function renderHist(){
   const h=cls().hist;
-  $('#hist').innerHTML=h.length?h.map(e=>e.type==='karten'?`<li><span><b style="margin:0">Kartenabfrage: ${E(e.q||'Ohne Frage')}</b><br><small>${E(dfmt(e.t))} · ${e.groups.map(g=>E(g.title)+' ('+g.cards.length+')').join(', ')}</small></span><span class="mini">${e.groups.reduce((a,g)=>a+g.cards.length,0)} Karten</span></li>`:`<li><span><b style="margin:0">${E(e.q||'Ohne Frage')}</b><br><small>${E(dfmt(e.t))}${e.notes&&e.notes.length?' · unklar: '+e.notes.map(([t,k])=>E(t)+(k>1?' ('+k+')':'')).join(', '):''}</small></span><span class="mini"><span><i class="dot g"></i>${e.n.g}</span><span><i class="dot y"></i>${e.n.y}</span><span><i class="dot r"></i>${e.n.r}</span></span></li>`).join(''):'<p class="empty">Noch keine abgeschlossenen Runden.</p>';
+  $('#hist').innerHTML=h.length?h.map(e=>e.type==='ziel'?`<li><span><b style="margin:0">Zielscheibe: ${E(e.q||'Ohne Überschrift')}</b><br><small>${E(dfmt(e.t))} · ${e.items.map((t,i)=>E(t)+': '+(e.means[i]==null?'–':fmtN(e.means[i])+'/'+(e.max??5))).join(' · ')}</small></span><span class="mini">${e.n} Teilnehmende</span></li>`:e.type==='karten'?`<li><span><b style="margin:0">Kartenabfrage: ${E(e.q||'Ohne Frage')}</b><br><small>${E(dfmt(e.t))} · ${e.groups.map(g=>E(g.title)+' ('+g.cards.length+')').join(', ')}</small></span><span class="mini">${e.groups.reduce((a,g)=>a+g.cards.length,0)} Karten</span></li>`:`<li><span><b style="margin:0">${E(e.q||'Ohne Frage')}</b><br><small>${E(dfmt(e.t))}${e.notes&&e.notes.length?' · unklar: '+e.notes.map(([t,k])=>E(t)+(k>1?' ('+k+')':'')).join(', '):''}</small></span><span class="mini"><span><i class="dot g"></i>${e.n.g}</span><span><i class="dot y"></i>${e.n.y}</span><span><i class="dot r"></i>${e.n.r}</span></span></li>`).join(''):'<p class="empty">Noch keine abgeschlossenen Runden.</p>';
 }
 $('#hcopy').addEventListener('click',async()=>{
-  const c=cls(),txt='Ampel-Verlauf – '+c.name+'\n\n'+c.hist.map(e=>e.type==='karten'?`${dfmt(e.t)} | Kartenabfrage: ${e.q||'Ohne Frage'}\n`+e.groups.map(g=>`  ${g.title}:\n`+g.cards.map(t=>'    - '+t).join('\n')).join('\n'):`${dfmt(e.t)} | ${e.q||'Ohne Frage'} | Grün ${e.n.g}, Gelb ${e.n.y}, Rot ${e.n.r}${e.notes&&e.notes.length?' | unklar: '+e.notes.map(([t,k])=>t+(k>1?' ('+k+')':'')).join(', '):''}`).join('\n');
+  const c=cls(),txt='Ampel-Verlauf – '+c.name+'\n\n'+c.hist.map(e=>e.type==='ziel'?`${dfmt(e.t)} | Zielscheibe: ${e.q||'Ohne Überschrift'} (${e.n} Teilnehmende, Skala ${e.min??1} bis ${e.max??5})\n`+e.items.map((t,i)=>`  ${i+1}. ${t}: ${e.means[i]==null?'–':fmtN(e.means[i])}`).join('\n'):e.type==='karten'?`${dfmt(e.t)} | Kartenabfrage: ${e.q||'Ohne Frage'}\n`+e.groups.map(g=>`  ${g.title}:\n`+g.cards.map(t=>'    - '+t).join('\n')).join('\n'):`${dfmt(e.t)} | ${e.q||'Ohne Frage'} | Grün ${e.n.g}, Gelb ${e.n.y}, Rot ${e.n.r}${e.notes&&e.notes.length?' | unklar: '+e.notes.map(([t,k])=>t+(k>1?' ('+k+')':'')).join(', '):''}`).join('\n');
   try{await navigator.clipboard.writeText(txt);$('#hmsg').textContent='Kopiert.'}
   catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');$('#hmsg').textContent='Kopiert.'}catch(x){$('#hmsg').textContent='Kopieren nicht möglich.'}ta.remove()}
   setTimeout(()=>$('#hmsg').textContent='',2500);
@@ -652,8 +825,8 @@ function renderClasses(){
 }
 function switchClass(id){
   if(id===cur)return;
-  saveHistory();votes={};seen=new Set();done=new Set();cards={};seenK=new Set();cur=id;save();
-  renderClasses();showJoin();renderHist();subscribeRoom();setTab(cls().kround?'karten':'ampel');drawBoard();draw();
+  saveHistory();votes={};seen=new Set();done=new Set();cards={};seenK=new Set();zv={};seenZ=new Set();cur=id;save();
+  renderClasses();showJoin();renderHist();subscribeRoom();setTab(cls().kround?'karten':(cls().zround?'ziel':'ampel'));drawBoard();drawZ();draw();
 }
 $('#clsel').addEventListener('change',e=>switchClass(e.target.value));
 $('#clist').addEventListener('change',e=>{

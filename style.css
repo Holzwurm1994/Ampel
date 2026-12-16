@@ -17,3 +17,13 @@ h2{font-size:22px;margin:0 0 4px}
 .ghost{border:1px solid var(--line);background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700}
 .field{width:100%;max-width:320px;font-size:24px;letter-spacing:.2em;text-transform:uppercase;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Zielscheibe */
+.zsvg{width:100%;height:auto;display:block;touch-action:manipulation;overflow:visible}
+.zr{stroke:light-dark(#fff,#121417);stroke-width:2}
+.zra{fill:light-dark(#e6e9ed,#272b31)}.zrb{fill:light-dark(#d3d9df,#323840)}.zrc{fill:light-dark(#f4c9c6,#5a2e2c)}
+.zl{stroke:light-dark(#fff,#121417);stroke-width:2.5}
+.zd{fill:#2563eb;fill-opacity:.55;stroke:#fff;stroke-width:1.2}
+.zm{fill:var(--r);fill-opacity:.12;stroke:var(--r);stroke-width:3;stroke-linejoin:round}
+.zmd{fill:var(--r);stroke:#fff;stroke-width:2}
+.znum circle{fill:var(--ink)}.znum text{fill:var(--bg);font:700 13px system-ui,sans-serif}

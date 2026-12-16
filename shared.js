@@ -104,5 +104,45 @@ window.AMPEL = (() => {
     };
   }
 
-  return { PREFIX, code, store, cleanRoom, esc, json, connect };
+  /* ---- Zielscheibe (SVG) ----
+     Höchster Skalenwert = Mitte, niedrigster = außen. */
+  const ZR = 150;
+  function zAngle(i, n) { return (-90 + (i + 0.5) * 360 / n) * Math.PI / 180; }
+  function hash(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+  /* opts: n, min, max, dots:[{i,v,key}], means:[m|null] */
+  function target(o) {
+    const n = Math.max(1, o.n | 0), min = o.min ?? 1, max = o.max ?? 5, steps = Math.max(2, max - min + 1), parts = [];
+    const rad = v => ((max - v) + 0.5) / steps * ZR;
+    const pt = (i, v, da, dr) => { const a = zAngle(i, n) + (da || 0), r = Math.max(0, rad(v) + (dr || 0)); return [Math.cos(a) * r, Math.sin(a) * r]; };
+    for (let k = 0; k < steps; k++) {
+      const r = ZR * (steps - k) / steps, cls = k === steps - 1 ? 'zrc' : (k % 2 ? 'zrb' : 'zra');
+      parts.push(`<circle r="${r.toFixed(1)}" class="zr ${cls}"/>`);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = (-90 + i * 360 / n) * Math.PI / 180;
+      parts.push(`<line x1="0" y1="0" x2="${(Math.cos(a) * ZR).toFixed(1)}" y2="${(Math.sin(a) * ZR).toFixed(1)}" class="zl"/>`);
+    }
+    const band = ZR / steps;
+    (o.dots || []).forEach(d => {
+      const h = hash(d.key + '|' + d.i), span = Math.PI * 2 / n;
+      const [x, y] = pt(d.i, d.v, ((h % 1000) / 1000 - 0.5) * span * 0.7, ((Math.floor(h / 1000) % 100) / 100 - 0.5) * band * 0.6);
+      parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.min(5.5, band * 0.32).toFixed(1)}" class="zd"/>`);
+    });
+    const ms = o.means || [];
+    if (ms.some(m => m != null)) {
+      const pts = ms.map((m, i) => m == null ? null : pt(i, m));
+      const ok = pts.filter(Boolean);
+      if (n >= 3 && ok.length === n) parts.push(`<polygon class="zm" points="${ok.map(p => p.map(x => x.toFixed(1)).join(',')).join(' ')}"/>`);
+      pts.forEach(p => { if (p) parts.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="8" class="zmd"/>`); });
+    }
+    for (let i = 0; i < n; i++) {
+      const a = zAngle(i, n), x = Math.cos(a) * (ZR + 16), y = Math.sin(a) * (ZR + 16);
+      parts.push(`<g class="znum"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12"/><text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle">${i + 1}</text></g>`);
+    }
+    return `<svg viewBox="-172 -172 344 344" class="zsvg" role="img" aria-label="Zielscheibe">${parts.join('')}</svg>`;
+  }
+  /* Farbe für einen Skalenwert: rot (niedrig) bis grün (hoch) */
+  function zColor(v, min, max) { const t = max > min ? (v - min) / (max - min) : 1; return `hsl(${Math.round(t * 135)} 68% ${t > .4 && t < .7 ? 46 : 44}%)`; }
+
+  return { PREFIX, code, store, cleanRoom, esc, json, connect, target, zColor };
 })();
