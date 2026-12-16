@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -196,11 +196,45 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .beam .bq:empty{display:none}
 .overlay{overflow:auto}
 .beam .bq{max-width:min(30ch,94vw)}
+.favbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-6px 0 20px}
+.favbar>b{font-family:"Barlow Condensed",sans-serif;font-size:19px}
+.favs{display:flex;flex-wrap:wrap;gap:8px}
+.favs button{border:2px solid var(--y);background:color-mix(in srgb,var(--y) 18%,var(--card));color:var(--ink);border-radius:999px;min-height:44px;padding:8px 16px;font-weight:700}
+.favs button:hover{background:var(--y)}
+.favs button small{font-weight:500;color:var(--mute);margin-left:6px}
+.favparts{display:grid;gap:10px}
+.fpart{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:8px;align-items:center}
+@media(max-width:600px){.fpart{grid-template-columns:minmax(0,1fr)}}
+.osel{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:#c9d0d6}
+.osel select{background:rgba(0,0,0,.35);color:#fff;border:1px solid #8886;border-radius:10px;min-height:44px;padding:6px 10px;font:inherit}
+.bstage{width:100%;display:flex;flex-direction:column;align-items:center;gap:28px}
+.bpane{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
+.bh{display:none;margin:0 0 14px;color:#f2f4f6;font-family:"Barlow Condensed",sans-serif;font-size:clamp(22px,2.4vw,34px);line-height:1.1;text-align:left;width:100%}
+.bh small{display:block;color:#a3a9b1;font-size:.6em;font-weight:600;margin-bottom:2px}
+.bstage.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;width:min(1700px,97vw);gap:clamp(20px,3vw,48px)}
+.split .bh{display:block}
+.split .bpane{align-items:stretch}
+.split .bwrap,.split .zgrid,.split .bq2,.split .kq,.split .xcols{width:100%!important}
+.split .bwrap{grid-template-columns:minmax(0,auto) minmax(0,1fr)!important}
+.split .house{width:clamp(90px,9vw,150px)!important}
+.split .zgrid{grid-template-columns:minmax(0,1fr)!important}
+.split #bztgt{max-width:min(48vh,440px);margin:0 auto}
+.split .zleg{gap:6px}.split .zleg li{padding:7px 10px;font-size:16px!important}.split .zleg b{font-size:22px!important}.split .zleg small{display:none}.split .zleg .dist{height:6px}
+.split .bqq{font-size:clamp(22px,2.4vw,36px)!important}
+.split .qbar{grid-template-columns:44px minmax(0,1fr)!important}
+.split .qbar span.l{width:44px!important;height:44px!important;font-size:20px!important}
+.split .qbar .bar{height:44px!important}
+.split .cork{max-height:62vh}
+.split .note{width:clamp(120px,9vw,170px);min-height:clamp(100px,8vw,150px);font-size:clamp(14px,1.1vw,18px)}
+.split .xcols{grid-template-columns:minmax(0,1fr)!important;gap:18px}
+.split .xcol h3{font-size:22px!important}
+.split .xcol ul{display:flex;flex-wrap:wrap;gap:8px}
+.split .xcol li{flex:0 1 auto}
 .close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=19">
+<link rel="stylesheet" href="theme.css?v=20">
 </head>
 <body>
 <header class="sign">
@@ -243,6 +277,23 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
         <button role="tab" id="tS" aria-selected="false">Klassen &amp; Einstellungen</button>
       </div>
     </nav>
+
+    <div class="favbar" id="favbar">
+      <b>Favoriten</b>
+      <div class="favs" id="favs"></div>
+      <button class="ghost" id="favmanage" aria-expanded="false">Favoriten verwalten</button>
+    </div>
+    <div class="card favpanel" id="favpanel" hidden>
+      <h2>Favoriten verwalten</h2>
+      <p class="hint" style="margin:0 0 12px">Stell dir eine Kombination zusammen, die du oft brauchst. Ein Klick auf den Favoriten startet alle Methoden gleichzeitig und zeigt sie auf dem Beamer nebeneinander.</p>
+      <ul class="list" id="favlist"></ul>
+      <form id="favform" class="qrow" style="margin-top:16px">
+        <input class="in" id="favname" maxlength="40" placeholder="Name, z. B. „Abschluss Lernfeld 3“" autocomplete="off">
+        <div class="favparts" id="favparts"></div>
+        <label class="chk2"><input type="checkbox" id="favsplit" checked> Auf dem Beamer nebeneinander zeigen</label>
+        <div class="btns"><button class="btn" type="submit">Favorit speichern</button><span class="err" id="faverr"></span></div>
+      </form>
+    </div>
 
     <div class="howto" id="howto" hidden>
       <ol>
@@ -514,8 +565,10 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 </div>
 
 <div class="overlay beam" id="beam" role="dialog" aria-label="Beamer-Ansicht">
-  <div class="obtns noshot"><button class="obtn" id="snap2">Bild speichern</button><button class="obtn" data-close>Schließen</button></div>
+  <div class="obtns noshot"><label class="osel">Daneben zeigen <select id="bsplit" aria-label="Zweite Methode daneben zeigen"><option value="">keine</option><option value="ampel">Ampel</option><option value="karten">Kartenabfrage</option><option value="ziel">Zielscheibe</option><option value="exit">Exit-Ticket</option><option value="quiz">Quiz</option></select></label><button class="obtn" id="snap2">Bild speichern</button><button class="obtn" data-close>Schließen</button></div>
   <p class="bq" id="bq"></p>
+  <div class="bstage" id="bstage">
+    <section class="bpane" data-m="ampel"><h3 class="bh"><small></small><span></span></h3>
   <div class="bwrap" id="bA">
     <div class="house">
       <div class="lamp" data-c="r"></div><div class="lamp" data-c="y"></div><div class="lamp" data-c="g"></div>
@@ -526,17 +579,27 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
       <p class="bstate" id="bstate"></p>
     </div>
   </div>
-  <div class="bx" id="bX" hidden><div class="xcols" id="bxres"></div></div>
-  <div class="bq2" id="bQ" hidden><p class="bqm" id="bqmeta"></p><p class="bqq" id="bqq"></p><div id="bqbars"></div></div>
-  <div class="zgrid" id="bZ" hidden><div id="bztgt"></div><ol class="zleg" id="bzleg"></ol></div>
-  <div class="kq" id="bK" hidden><div class="cork" id="bboard"></div></div>
+    </section>
+    <section class="bpane" data-m="exit"><h3 class="bh"><small></small><span></span></h3>
+  <div class="bx" id="bX"><div class="xcols" id="bxres"></div></div>
+    </section>
+    <section class="bpane" data-m="quiz"><h3 class="bh"><small></small><span></span></h3>
+  <div class="bq2" id="bQ"><p class="bqm" id="bqmeta"></p><p class="bqq" id="bqq"></p><div id="bqbars"></div></div>
+    </section>
+    <section class="bpane" data-m="ziel"><h3 class="bh"><small></small><span></span></h3>
+  <div class="zgrid" id="bZ"><div id="bztgt"></div><ol class="zleg" id="bzleg"></ol></div>
+    </section>
+    <section class="bpane" data-m="karten"><h3 class="bh"><small></small><span></span></h3>
+  <div class="kq" id="bK"><div class="cork" id="bboard"></div></div>
+    </section>
+  </div>
   <div class="bt" id="bt"></div>
 </div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=19"></script>
-<script src="shared.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="shared.js?v=20"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -881,6 +944,76 @@ $('#qend').addEventListener('click',e=>{const q=cls().qround;if(!q)return;
 });
 renderQsets();renderEditor();
 
+/* ---- Geteilte Beamer-Ansicht ---- */
+const MN={ampel:'Ampel',karten:'Kartenabfrage',ziel:'Zielscheibe',exit:'Exit-Ticket',quiz:'Quiz'};
+let split=A.store('split')||'';
+function methodOf(t){return MN[t]?t:'ampel'}
+function titleOf(m){const c=cls();return m==='karten'?(c.kround?c.kround.q:''):m==='ziel'?(c.zround?c.zround.q:''):m==='exit'?(c.xround?c.xround.q:''):m==='quiz'?(c.qround?c.qround.title:''):c.round.q}
+function beamLayout(){
+  const p=methodOf(tab),s2=split&&split!==p?split:'',st=$('#bstage');
+  st.classList.toggle('split',!!s2);
+  $$('#bstage .bpane').forEach(el=>{const m=el.dataset.m;el.hidden=!(m===p||m===s2);el.style.order=m===p?0:1;
+    el.querySelector('.bh small').textContent=MN[m];el.querySelector('.bh span').textContent=titleOf(m)||''});
+  $('#bq').textContent=s2?'':(titleOf(p)||(p==='ampel'?'':MN[p]));
+  $('#bsplit').value=s2;
+}
+$('#bsplit').addEventListener('change',e=>{split=e.target.value;A.store('split',split||null);beamLayout()});
+
+/* ---- Favoriten ---- */
+const FDEF=[
+  {name:'Stundenabschluss',parts:[{m:'ziel',set:'Stundenfeedback'},{m:'exit',q:''}],split:true},
+  {name:'Stundeneinstieg',parts:[{m:'quiz',set:'Beispiel: Wahlen und Verfassung'},{m:'ampel',q:''}],split:true},
+  {name:'Erarbeitung',parts:[{m:'karten',q:''},{m:'ampel',q:''}],split:true}
+];
+let favs=A.store('favs');if(!Array.isArray(favs)){favs=FDEF;A.store('favs',favs)}
+function favDesc(f){return f.parts.map(p=>MN[p.m]).join(' + ')}
+function renderFavs(){
+  $('#favs').innerHTML=favs.length?favs.map((f,i)=>`<button type="button" data-fav="${i}" title="Startet: ${E(favDesc(f))}">${E(f.name)}<small>${E(favDesc(f))}</small></button>`).join(''):'<span class="hint">Noch keine Favoriten.</span>';
+  $('#favlist').innerHTML=favs.length?favs.map((f,i)=>`<li><span><b style="margin:0">${E(f.name)}</b><br><small style="color:var(--mute)">${E(f.parts.map(p=>MN[p.m]+(p.set?' („'+p.set+'“)':p.q?' („'+p.q+'“)':'')).join(' + '))}${f.split?' · nebeneinander':''}</small></span><button class="ghost" data-fdel="${i}" style="margin-left:auto">Löschen</button></li>`).join(''):'<p class="empty">Noch keine Favoriten.</p>';
+}
+function partRow(i){
+  return `<div class="fpart" data-p="${i}"><select data-k="m" aria-label="Methode ${i+1}"><option value="">${i<2?'Methode '+(i+1)+' wählen':'(keine dritte Methode)'}</option>${Object.entries(MN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><span class="fopt" data-k="o"></span></div>`;
+}
+function optFor(m){
+  if(m==='ziel')return `<select data-k="set" aria-label="Fragensatz">${zsets.map(z=>`<option>${E(z.name)}</option>`).join('')}</select>`;
+  if(m==='quiz')return `<select data-k="set" aria-label="Quiz">${qsets.map(z=>`<option>${E(z.title)}</option>`).join('')}</select>`;
+  if(m)return `<input class="in" data-k="q" maxlength="120" placeholder="${m==='exit'?'Überschrift (optional)':'Frage (optional)'}" autocomplete="off">`;
+  return '';
+}
+$('#favparts').innerHTML=[0,1,2].map(partRow).join('');
+$('#favparts').addEventListener('change',e=>{if(e.target.dataset.k!=='m')return;const row=e.target.closest('.fpart');row.querySelector('.fopt').innerHTML=optFor(e.target.value)});
+$('#favmanage').addEventListener('click',()=>{const p=$('#favpanel');p.hidden=!p.hidden;$('#favmanage').setAttribute('aria-expanded',!p.hidden);
+  $$('#favparts .fpart').forEach(row=>{const m=row.querySelector('[data-k=m]').value;row.querySelector('.fopt').innerHTML=optFor(m)});});
+$('#favlist').addEventListener('click',e=>{const d=e.target.closest('[data-fdel]');if(d)twice(d,'Wirklich?',()=>{favs.splice(+d.dataset.fdel,1);A.store('favs',favs);renderFavs()})});
+$('#favform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const ps=[];document.querySelectorAll('#favparts .fpart').forEach(row=>{const m=row.querySelector('[data-k=m]').value;if(!m)return;const set=row.querySelector('[data-k=set]'),q=row.querySelector('[data-k=q]');ps.push({m,set:set?set.value:undefined,q:q?q.value.trim():''})});
+  const ms=ps.map(p=>p.m);
+  if(ps.length<2){$('#faverr').textContent='Bitte mindestens zwei Methoden wählen.';return}
+  if(new Set(ms).size!==ms.length){$('#faverr').textContent='Jede Methode bitte nur einmal wählen.';return}
+  const name=$('#favname').value.trim()||ps.map(p=>MN[p.m]).join(' + ');
+  const i=favs.findIndex(f=>f.name===name),f={name,parts:ps,split:$('#favsplit').checked};if(i>=0)favs[i]=f;else favs.push(f);
+  A.store('favs',favs);renderFavs();$('#faverr').textContent='Gespeichert: „'+name+'“.';$('#favname').value='';
+});
+function startZset(z){saveZ();clearZ();cls().zround={id:String(Date.now()),q:z.q||'',items:z.items,min:z.min,max:z.max,lo:z.lo||'',hi:z.hi||'',open:true,share:false};save();pubZ();pubZB(true);drawZ()}
+function startX(q){saveX();clearX();cls().xround={id:String(Date.now()+1),q:q||'',open:true,prompts:[0,1,2].map(i=>({n:+$('#xn'+i).value,t:$('#xt'+i).value.trim()||XDEF[i].t}))};save();pubX();drawX()}
+function startQset(z){saveQ();clearQ();cls().qround={id:String(Date.now()+2),title:z.title,qs:z.qs.map(x=>({q:x.q,o:x.o.slice(),c:x.c})),cur:0,open:true,rev:[],done:false};save();pubQ();drawQ()}
+function runFav(f){
+  const miss=[];
+  f.parts.forEach(p=>{
+    if(p.m==='ampel')newRound(p.q||'');
+    else if(p.m==='karten')newK(p.q||'');
+    else if(p.m==='exit')startX(p.q||'');
+    else if(p.m==='ziel'){const z=zsets.find(z=>z.name===p.set);if(z)startZset(z);else miss.push('Fragensatz „'+p.set+'“')}
+    else if(p.m==='quiz'){const z=qsets.find(z=>z.title===p.set);if(z)startQset(z);else miss.push('Quiz „'+p.set+'“')}
+  });
+  split=f.split&&f.parts[1]?f.parts[1].m:'';A.store('split',split||null);
+  setTab(f.parts[0].m);draw();
+  toast(miss.length?'Gestartet, aber nicht gefunden: '+miss.join(', ')+'. Bitte den Favoriten anpassen.':'„'+f.name+'“ läuft: '+favDesc(f)+'.');
+}
+$('#favs').addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(b)runFav(favs[+b.dataset.fav])});
+renderFavs();
+
 /* ---- Pinnwand ---- */
 function B(){return cls().board}
 function visibleCards(){const h=new Set(B().hidden);return Object.values(cards).filter(k=>!h.has(k.key)).sort((a,b)=>a.t-b.t)}
@@ -1017,8 +1150,7 @@ function draw(){
   $('#kshare').checked=!!(kr&&kr.share);$('#kshare').disabled=!kr;
   const Zt=tab==='ziel',zr=cls().zround;
   const Xt=tab==='exit',Qt=tab==='quiz',xr=cls().xround;
-  $('#bA').hidden=K||Zt||Xt||Qt;$('#bK').hidden=!K;$('#bZ').hidden=!Zt;$('#bX').hidden=!Xt;$('#bQ').hidden=!Qt;
-  $('#bq').textContent=K?(kr?kr.q:''):Zt?(zr?zr.q||'Zielscheibe':''):Xt?(xr?xr.q||'Exit-Ticket':''):Qt?(cls().qround?cls().qround.title||'Quiz':''):r.q;$('#bstate').textContent=(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
+  beamLayout();$('#bstate').textContent=(tot===1?'1 Stimme':tot+' Stimmen')+(r.open?'':' · geschlossen');
   let [v,c]=verdict(n);
   if(phase){v=phase.n;c=phase.c}
   $('#verdict').textContent=v;$('#bv').textContent=v;lamp(c);
