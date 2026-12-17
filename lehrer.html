@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -243,7 +243,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=21">
+<link rel="stylesheet" href="theme.css?v=22">
 </head>
 <body>
 <header class="sign">
@@ -608,8 +608,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=21"></script>
-<script src="shared.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="shared.js?v=22"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -992,6 +992,15 @@ const FDEF=[
   {name:'Erarbeitung',parts:[{m:'karten',q:''},{m:'ampel',q:''}],split:true}
 ];
 let favs=A.store('favs');if(!Array.isArray(favs)){favs=FDEF;A.store('favs',favs)}
+/* Vorlagen „Feedback an die Lehrkraft“ (werden einmalig ergänzt) */
+const LKSET={name:'Feedback an die Lehrkraft',q:'Feedback an die Lehrkraft',items:['Die Lehrkraft erklärt verständlich.','Die Lehrkraft geht auf Fragen ein.','Der Unterricht ist gut strukturiert.','Ich fühle mich fair behandelt.','Die Arbeitsaufträge sind klar.','Ich lerne in diesem Unterricht viel.'],min:1,max:5,lo:'trifft nicht zu',hi:'trifft voll zu'};
+const LKX=[{n:3,t:'Das machen Sie gut'},{n:2,t:'Das würde ich ändern'},{n:1,t:'Mein Tipp für Sie'}];
+const LKFAV={name:'Feedback an mich',parts:[{m:'ziel',set:LKSET.name},{m:'exit',q:'Feedback an die Lehrkraft',prompts:LKX}],split:true};
+if((A.store('presets')||0)<1){
+  if(!zsets.some(z=>z.name===LKSET.name)){zsets.push(LKSET);A.store('zsets',zsets);renderSets()}
+  if(!favs.some(f=>f.name===LKFAV.name)){favs.push(LKFAV);A.store('favs',favs)}
+  A.store('presets',1);
+}
 function favDesc(f){return f.parts.map(p=>MN[p.m]).join(' + ')}
 function renderFavs(){
   $('#favs').innerHTML=favs.length?favs.map((f,i)=>`<button type="button" data-fav="${i}" title="Startet: ${E(favDesc(f))}">${E(f.name)}<small>${E(favDesc(f))}</small></button>`).join(''):'<span class="hint">Noch keine Favoriten.</span>';
@@ -1013,7 +1022,7 @@ $('#favmanage').addEventListener('click',()=>{const p=$('#favpanel');p.hidden=!p
 $('#favlist').addEventListener('click',e=>{const d=e.target.closest('[data-fdel]');if(d)twice(d,'Wirklich?',()=>{favs.splice(+d.dataset.fdel,1);A.store('favs',favs);renderFavs()})});
 $('#favform').addEventListener('submit',e=>{
   e.preventDefault();
-  const ps=[];document.querySelectorAll('#favparts .fpart').forEach(row=>{const m=row.querySelector('[data-k=m]').value;if(!m)return;const set=row.querySelector('[data-k=set]'),q=row.querySelector('[data-k=q]');ps.push({m,set:set?set.value:undefined,q:q?q.value.trim():''})});
+  const ps=[];document.querySelectorAll('#favparts .fpart').forEach(row=>{const m=row.querySelector('[data-k=m]').value;if(!m)return;const set=row.querySelector('[data-k=set]'),q=row.querySelector('[data-k=q]');ps.push({m,set:set?set.value:undefined,q:q?q.value.trim():'',prompts:m==='exit'?[0,1,2].map(i=>({n:+$('#xn'+i).value,t:$('#xt'+i).value.trim()||XDEF[i].t})):undefined})});
   const ms=ps.map(p=>p.m);
   if(ps.length<2){$('#faverr').textContent='Bitte mindestens zwei Methoden wählen.';return}
   if(new Set(ms).size!==ms.length){$('#faverr').textContent='Jede Methode bitte nur einmal wählen.';return}
@@ -1022,14 +1031,14 @@ $('#favform').addEventListener('submit',e=>{
   A.store('favs',favs);renderFavs();$('#faverr').textContent='Gespeichert: „'+name+'“.';$('#favname').value='';
 });
 function startZset(z){saveZ();clearZ();cls().zround={id:String(Date.now()),q:z.q||'',items:z.items,min:z.min,max:z.max,lo:z.lo||'',hi:z.hi||'',open:true,share:false};save();pubZ();pubZB(true);drawZ()}
-function startX(q){saveX();clearX();cls().xround={id:String(Date.now()+1),q:q||'',open:true,prompts:[0,1,2].map(i=>({n:+$('#xn'+i).value,t:$('#xt'+i).value.trim()||XDEF[i].t}))};save();pubX();drawX()}
+function startX(q,pr){saveX();clearX();cls().xround={id:String(Date.now()+1),q:q||'',open:true,prompts:Array.isArray(pr)&&pr.length?pr.slice(0,3).map(p=>({n:Math.max(1,Math.min(3,p.n|0)),t:String(p.t||'')})):[0,1,2].map(i=>({n:+$('#xn'+i).value,t:$('#xt'+i).value.trim()||XDEF[i].t}))};save();pubX();drawX()}
 function startQset(z){saveQ();clearQ();cls().qround={id:String(Date.now()+2),title:z.title,qs:z.qs.map(x=>({q:x.q,o:x.o.slice(),c:x.c})),cur:0,open:true,rev:[],done:false};save();pubQ();drawQ()}
 function runFav(f){
   const miss=[];
   f.parts.forEach(p=>{
     if(p.m==='ampel')newRound(p.q||'');
     else if(p.m==='karten')newK(p.q||'');
-    else if(p.m==='exit')startX(p.q||'');
+    else if(p.m==='exit')startX(p.q||'',p.prompts);
     else if(p.m==='ziel'){const z=zsets.find(z=>z.name===p.set);if(z)startZset(z);else miss.push('Fragensatz „'+p.set+'“')}
     else if(p.m==='quiz'){const z=qsets.find(z=>z.title===p.set);if(z)startQset(z);else miss.push('Quiz „'+p.set+'“')}
   });
