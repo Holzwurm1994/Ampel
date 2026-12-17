@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -255,11 +255,16 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .beam .bstage:not(.split) #bzleg li>small{display:none}
 .beam .bstage:not(.split) #bzleg .dist{height:5px}
 .beam.shot .cork,.beam.shot .xcols,.beam.shot .board,.beam.shot #bxres{max-height:none!important;overflow:visible!important}
+.beam.shot .bstage,.beam.shot .bstage.split{width:100%!important;max-width:none!important;padding:0 32px}
+.beam.shot .bwrap,.beam.shot .zgrid,.beam.shot .kq,.beam.shot .bq2,.beam.shot .xcols{width:100%!important;max-width:none!important}
+.beam.shot .bq{max-width:none}
+.beam.shot .xcol ul{display:flex;flex-wrap:wrap;gap:8px}
+.beam.shot .xcol li{flex:0 1 auto}
 .close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=30">
+<link rel="stylesheet" href="theme.css?v=31">
 </head>
 <body>
 <header class="sign">
@@ -626,8 +631,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=30"></script>
-<script src="shared.js?v=30"></script>
+<script src="config.js?v=31"></script>
+<script src="shared.js?v=31"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
