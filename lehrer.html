@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -259,7 +259,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=29">
+<link rel="stylesheet" href="theme.css?v=30">
 </head>
 <body>
 <header class="sign">
@@ -626,8 +626,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=29"></script>
-<script src="shared.js?v=29"></script>
+<script src="config.js?v=30"></script>
+<script src="shared.js?v=30"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -1277,37 +1277,37 @@ function toast(t){let el=$('#toast');if(!el){el=document.createElement('div');el
 function loadLib(){return new Promise((ok,no)=>{if(window.htmlToImage)return ok();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';sc.onload=()=>window.htmlToImage?ok():no(new Error('lib'));sc.onerror=no;document.head.appendChild(sc)})}
 const TN={ampel:'Ampel',karten:'Kartenabfrage',ziel:'Zielscheibe',exit:'Exit-Ticket',quiz:'Quiz',tools:'Ampel',verlauf:'Ampel',klassen:'Ampel'};
 async function snapshot(){
-  const beam=$('#beam'),wasOpen=beam.classList.contains('on');
   toast('Bild wird erstellt …');
+  let host=null;
   try{
     await loadLib();
-    if(!wasOpen){beam.classList.add('on');beam.style.visibility='hidden'}
-    beam.classList.add('shot');
-    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,350))));
-    beam.style.visibility='';
     try{await document.fonts.ready}catch(x){}
-    /* ganze Ansicht aufnehmen, auch was unterhalb des Bildschirms liegt */
-    const w=beam.clientWidth,vh=beam.clientHeight,h=Math.max(beam.scrollHeight,vh),PR=2;
-    let url=await htmlToImage.toPng(beam,{pixelRatio:PR,width:w,height:h,backgroundColor:'#14171a',
-      style:{position:'relative',inset:'auto',top:'0',left:'0',width:w+'px',height:h+'px',overflow:'visible'},
-      filter:n=>!(n.classList&&n.classList.contains('noshot'))});
-    /* rauszoomen: alles in ein Bild im Format des Bildschirms einpassen */
-    if(h>vh+2){
-      const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
-      const cv=document.createElement('canvas');cv.width=w*PR;cv.height=vh*PR;const cx=cv.getContext('2d');
-      cx.fillStyle='#14171a';cx.fillRect(0,0,cv.width,cv.height);cx.imageSmoothingQuality='high';
-      const k=Math.min(cv.width/img.width,cv.height/img.height),dw=img.width*k,dh=img.height*k;
-      cx.drawImage(img,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh);url=cv.toDataURL('image/png');
+    /* Unsichtbare Kopie der Beamer-Ansicht: die echte Ansicht bleibt unverändert.
+       Die Kopie wird so breit gemacht, dass alle Antworten in ein Bild im Querformat passen,
+       und dann in hoher Auflösung gespeichert (kein Verkleinern, daher scharf). */
+    const src=$('#beam'),vw=Math.max(1024,innerWidth),vh=Math.max(640,innerHeight);
+    host=document.createElement('div');host.setAttribute('aria-hidden','true');
+    host.style.cssText='position:fixed;left:-100000px;top:0;width:0;height:0;overflow:visible;pointer-events:none';
+    const c=src.cloneNode(true);c.removeAttribute('id');c.classList.add('on','shot');
+    c.querySelectorAll('.noshot').forEach(n=>n.remove());
+    c.style.cssText='position:absolute;left:0;top:0;right:auto;bottom:auto;height:auto;min-height:'+vh+'px;overflow:visible;padding-top:48px';
+    host.appendChild(c);document.body.appendChild(host);
+    let W=vw,H=0;
+    for(const f of [1,1.25,1.5,1.8,2.2,2.7,3.3]){
+      W=Math.round(vw*f);c.style.width=W+'px';
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      H=Math.max(c.scrollHeight,vh);
+      if(H<=W*0.66)break;
     }
-    beam.classList.remove('shot');
-    if(!wasOpen)beam.classList.remove('on');
+    const pr=Math.max(1,Math.min(3,3840/W,Math.sqrt(16e6/(W*H))));
+    const url=await htmlToImage.toPng(c,{pixelRatio:pr,width:W,height:H,backgroundColor:'#14171a'});
+    host.remove();host=null;
     const d=new Date(),p=x=>String(x).padStart(2,'0');
     const name=`${TN[tab]||'Ampel'} ${cls().name} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}.png`.replace(/[^\p{L}\p{N} ._-]/gu,'');
     const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
     toast('Gespeichert: '+name);
   }catch(e){
-    beam.classList.remove('shot');
-    if(!wasOpen){beam.classList.remove('on');beam.style.visibility=''}
+    if(host)host.remove();
     toast('Das Bild konnte nicht erstellt werden. Bitte Internetverbindung prüfen und nochmal versuchen.');
   }
 }
