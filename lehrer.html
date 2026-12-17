@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -260,7 +260,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=27">
+<link rel="stylesheet" href="theme.css?v=28">
 </head>
 <body>
 <header class="sign">
@@ -627,8 +627,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=27"></script>
-<script src="shared.js?v=27"></script>
+<script src="config.js?v=28"></script>
+<script src="shared.js?v=28"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -1288,10 +1288,18 @@ async function snapshot(){
     beam.style.visibility='';
     try{await document.fonts.ready}catch(x){}
     /* ganze Ansicht aufnehmen, auch was unterhalb des Bildschirms liegt */
-    const w=beam.clientWidth,h=Math.max(beam.scrollHeight,beam.clientHeight);
-    const url=await htmlToImage.toPng(beam,{pixelRatio:h>2400?1.5:2,width:w,height:h,backgroundColor:'#14171a',
+    const w=beam.clientWidth,vh=beam.clientHeight,h=Math.max(beam.scrollHeight,vh),PR=2;
+    let url=await htmlToImage.toPng(beam,{pixelRatio:PR,width:w,height:h,backgroundColor:'#14171a',
       style:{position:'relative',inset:'auto',top:'0',left:'0',width:w+'px',height:h+'px',overflow:'visible'},
       filter:n=>!(n.classList&&n.classList.contains('noshot'))});
+    /* rauszoomen: alles in ein Bild im Format des Bildschirms einpassen */
+    if(h>vh+2){
+      const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
+      const cv=document.createElement('canvas');cv.width=w*PR;cv.height=vh*PR;const cx=cv.getContext('2d');
+      cx.fillStyle='#14171a';cx.fillRect(0,0,cv.width,cv.height);cx.imageSmoothingQuality='high';
+      const k=Math.min(cv.width/img.width,cv.height/img.height),dw=img.width*k,dh=img.height*k;
+      cx.drawImage(img,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh);url=cv.toDataURL('image/png');
+    }
     beam.classList.remove('shot');
     if(!wasOpen)beam.classList.remove('on');
     const d=new Date(),p=x=>String(x).padStart(2,'0');
