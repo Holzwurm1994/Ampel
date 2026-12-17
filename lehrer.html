@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -258,7 +258,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=25">
+<link rel="stylesheet" href="theme.css?v=26">
 </head>
 <body>
 <header class="sign">
@@ -350,6 +350,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
               <button class="ghost" type="button" id="toggle">Abstimmung schließen</button>
               <span class="state" id="state"></span>
             </div>
+            <label class="chk2"><input type="checkbox" id="ashow" checked> Ampel auf den Schüler-Handys anzeigen</label>
           </form>
         </div>
 
@@ -624,8 +625,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=25"></script>
-<script src="shared.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="shared.js?v=26"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -1058,6 +1059,7 @@ function runFav(f){
     else if(p.m==='ziel'){const z=zsets.find(z=>z.name===p.set);if(z)startZset(z);else miss.push('Fragensatz „'+p.set+'“')}
     else if(p.m==='quiz'){const z=qsets.find(z=>z.title===p.set);if(z)startQset(z);else miss.push('Quiz „'+p.set+'“')}
   });
+  const hasA=f.parts.some(p=>p.m==='ampel');if(!hasA){cls().round.hidden=true;save();pubRound()}
   split=f.split&&f.parts[1]?f.parts[1].m:'';A.store('split',split||null);
   setTab(f.parts[0].m);draw();
   toast(miss.length?'Gestartet, aber nicht gefunden: '+miss.join(', ')+'. Bitte den Favoriten anpassen.':'„'+f.name+'“ läuft: '+favDesc(f)+'.');
@@ -1171,6 +1173,7 @@ $('#tQ').addEventListener('click',()=>{setTab('quiz');draw()});
 $('#tH').addEventListener('click',()=>{setTab('verlauf');draw()});
 $('#tS').addEventListener('click',()=>{setTab('klassen');draw()});
 $('#howtox').addEventListener('click',()=>{A.store('howto',1);$('#howto').hidden=true});
+$('#ashow').addEventListener('change',e=>{cls().round.hidden=!e.target.checked;save();pubRound();draw();toast(e.target.checked?'Die Ampel wird auf den Schüler-Handys angezeigt.':'Die Ampel ist auf den Schüler-Handys ausgeblendet.')});
 $('#toggle').addEventListener('click',()=>{
   const r=cls().round;r.open=!r.open;if(!r.open)saveHistory();save();pubRound();draw();
 });
@@ -1195,7 +1198,7 @@ function draw(){
   $('#curq').textContent=r.q?'Frage: '+r.q:'Ohne Frage';
   const kr=cls().kround,K=tab==='karten',st=$('#state'),ks=$('#kstate');
   st.textContent=r.open?'Abstimmung offen':'Abstimmung geschlossen';st.className='state '+(r.open?'open':'shut');
-  $('#toggle').textContent=r.open?'Abstimmung schließen':'Wieder öffnen';
+  $('#toggle').textContent=r.open?'Abstimmung schließen':'Wieder öffnen';$('#ashow').checked=!r.hidden;
   ks.textContent=!kr?'Keine Kartenabfrage aktiv':(kr.open?'Abfrage offen':'Abfrage geschlossen');ks.className='state '+(!kr?'':(kr.open?'open':'shut'));
   $('#ktoggle').hidden=!kr;$('#kend').hidden=!kr;if(kr)$('#ktoggle').textContent=kr.open?'Abfrage schließen':'Wieder öffnen';
   $('#kshare').checked=!!(kr&&kr.share);$('#kshare').disabled=!kr;

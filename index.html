@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <style>
 .q{font-size:22px;font-weight:800;line-height:1.25;margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--line);text-wrap:balance}
 .q:empty{display:none}
@@ -105,7 +105,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=25">
+<link rel="stylesheet" href="theme.css?v=26">
 </head>
 <body>
 <header class="sign">
@@ -128,6 +128,7 @@
 
   <section id="v-vote" hidden>
     <div class="status" id="status" data-s="wait"><i></i><span>Verbinde …</span></div>
+    <p class="closed" id="idle" hidden>Gerade läuft keine Abfrage. Warte auf deine Lehrkraft.</p>
     <div id="uiA">
     <h2 class="sh" id="ah" hidden>Ampel</h2>
     <p class="q" id="q"></p>
@@ -204,8 +205,8 @@
 <button class="full" id="full" aria-label="Zurück zur Auswahl"><span class="big" id="fs"></span><span class="word" id="fw"></span><small>Tippen zum Zurückgehen</small></button>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
-<script src="config.js?v=25"></script>
-<script src="shared.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="shared.js?v=26"></script>
 <script>
 {
 const A=window.AMPEL, $=s=>document.querySelector(s);
@@ -223,7 +224,7 @@ function topic(){return A.PREFIX+'/'+room}
 
 function parseRound(m){
   const s=String(m),j=A.json(s);
-  if(j&&typeof j==='object')return{id:String(j.id),q:String(j.q||''),open:j.open!==false,share:!!j.share};
+  if(j&&typeof j==='object')return{id:String(j.id),q:String(j.q||''),open:j.open!==false,share:!!j.share,hidden:!!j.hidden};
   return s?{id:s,q:'',open:true}:null;
 }
 function applyRound(){
@@ -235,6 +236,7 @@ function applyRound(){
   $('#uiK').hidden=!K;$('#uiZ').hidden=!Z;$('#uiX').hidden=!X;$('#uiQ').hidden=!Q;$('#ah').hidden=!any;
   document.querySelector('.pick').classList.toggle('compact',any);
   [Z&&$('#uiZ'),X&&$('#uiX'),Q&&$('#uiQ'),K&&$('#uiK')].forEach(el=>{if(el)$('#uiA').before(el)});
+  const AH=!!(round&&round.hidden);$('#uiA').hidden=AH;$('#idle').hidden=!(AH&&!any);
   renderZ();renderX();renderQ();
   $('#kqq').textContent=K?kround.q:'';$('#kclosed').hidden=!K||kopen;
   $('#ktext').disabled=!kopen||mine.length>=MAXK;$('#ksend').disabled=!kopen||mine.length>=MAXK;
