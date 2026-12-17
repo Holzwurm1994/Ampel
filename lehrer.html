@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#22262b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=24">
 <style>
 .lock{display:grid;gap:12px;justify-items:start;max-width:420px}
 .err{color:var(--r);font-weight:700;min-height:1.5em;margin:0}
@@ -192,7 +192,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .obtn{border:1px solid #8886;background:rgba(0,0,0,.25);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:#1d2125;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:90vw}
 .overlay>*{flex-shrink:0}
-.beam{justify-content:flex-start;padding-top:max(84px,9vh);padding-bottom:40px}
+.beam{justify-content:flex-start;padding-top:max(104px,10vh);padding-bottom:40px}
 .beam .bq:empty{display:none}
 .overlay{overflow:auto}
 .beam .bq{max-width:min(30ch,94vw)}
@@ -227,8 +227,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .split .bv{font-size:clamp(22px,2vw,30px)!important;text-align:center!important;margin-top:4px}
 .split .bstate{text-align:center!important;font-size:16px!important}
 .split .zgrid{grid-template-columns:minmax(0,1fr)!important}
-.split #bztgt{max-width:min(48vh,440px);margin:0 auto}
-.split .zleg{gap:6px}.split .zleg li{padding:7px 10px;font-size:16px!important}.split .zleg b{font-size:22px!important}.split .zleg small{display:none}.split .zleg .dist{height:6px}
+.split #bztgt{width:min(54vh,100%);max-width:540px;margin:0 auto}
+.split .zleg{gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.split .zleg li{padding:6px 10px;font-size:14px!important;grid-template-columns:24px minmax(0,1fr) auto}.split .zleg i{width:22px;height:22px;font-size:12px}.split .zleg b{font-size:18px!important}.split .zleg small{display:none}.split .zleg .dist{height:6px}
 .split .bqq{font-size:clamp(22px,2.4vw,36px)!important}
 .split .qbar{grid-template-columns:44px minmax(0,1fr)!important}
 .split .qbar span.l{width:44px!important;height:44px!important;font-size:20px!important}
@@ -239,11 +239,26 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 .split .xcol h3{font-size:22px!important}
 .split .xcol ul{display:flex;flex-wrap:wrap;gap:8px}
 .split .xcol li{flex:0 1 auto}
+.qrbig{z-index:12}
+.qrmini{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:3;display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;background:#fff;border:0;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:zoom-in}
+.qrmini #qr3 img,.qrmini #qr3 canvas{display:block;width:68px!important;height:68px!important}
+.qrmini .plate{font-size:15px;border-width:2px;padding:0 8px 0 0}
+.qrmini .plate::before{margin-right:6px}
+.qrmini:hover{transform:scale(1.04)}
+/* Zielscheibe auf dem Beamer: Scheibe groß, Fragen klein darunter */
+.beam .bstage:not(.split) #bZ{grid-template-columns:minmax(0,1fr)!important;justify-items:center;gap:18px!important;width:min(1500px,96vw)!important}
+.beam .bstage:not(.split) #bztgt{width:min(58vh,620px)}
+.beam .bstage:not(.split) #bzleg{width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.beam .bstage:not(.split) #bzleg li{padding:8px 12px;font-size:clamp(14px,1.1vw,17px)!important;grid-template-columns:26px minmax(0,1fr) auto}
+.beam .bstage:not(.split) #bzleg i{width:24px;height:24px;font-size:13px}
+.beam .bstage:not(.split) #bzleg b{font-size:clamp(18px,1.5vw,22px)!important}
+.beam .bstage:not(.split) #bzleg li>small{display:none}
+.beam .bstage:not(.split) #bzleg .dist{height:5px}
 .close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;border:1px solid #8886;background:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;color:inherit}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="theme.css?v=22">
+<link rel="stylesheet" href="theme.css?v=24">
 </head>
 <body>
 <header class="sign">
@@ -576,6 +591,7 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <div class="overlay beam" id="beam" role="dialog" aria-label="Beamer-Ansicht">
   <div class="obtns noshot"><label class="osel">Daneben zeigen <select id="bsplit" aria-label="Zweite Methode daneben zeigen"><option value="">keine</option><option value="ampel">Ampel</option><option value="karten">Kartenabfrage</option><option value="ziel">Zielscheibe</option><option value="exit">Exit-Ticket</option><option value="quiz">Quiz</option></select></label><button class="obtn" id="snap2">Bild speichern</button><button class="obtn" data-close>Schließen</button></div>
+  <button class="qrmini noshot" id="qrmini" title="QR-Code groß anzeigen" aria-label="QR-Code groß anzeigen"><span id="qr3"></span><span class="plate" id="code3"></span></button>
   <p class="bq" id="bq"></p>
   <div class="bstage" id="bstage">
     <section class="bpane" data-m="ampel"><h3 class="bh"><small></small><span></span></h3>
@@ -608,8 +624,8 @@ textarea.in{min-height:150px;resize:vertical;line-height:1.5}
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.remove()"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=22"></script>
-<script src="shared.js?v=22"></script>
+<script src="config.js?v=24"></script>
+<script src="shared.js?v=24"></script>
 <script>
 {
 const A=window.AMPEL,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),E=A.esc;
@@ -1239,14 +1255,17 @@ function joinUrl(){return new URL('index.html?raum='+cls().room,location.href).h
 function showJoin(){
   const url=joinUrl();
   $('#code').textContent=cls().room;$('#url').textContent=url;$('#code2').textContent=cls().room;
-  [['#qr',340],['#qr2',800]].forEach(([s,w])=>{const q=$(s);q.innerHTML='';
+  $('#code3').textContent=cls().room;
+  [['#qr',340],['#qr2',800],['#qr3',240]].forEach(([s,w])=>{const q=$(s);q.innerHTML='';
     if(window.QRCode)new QRCode(q,{text:url,width:w,height:w,correctLevel:QRCode.CorrectLevel.M});else q.textContent='QR-Code braucht Internet'});
 }
-function openOv(id){$(id).classList.add('on');try{const p=document.documentElement.requestFullscreen?.();p&&p.catch(()=>{})}catch(e){}}
-function closeOv(){$$('.overlay').forEach(o=>o.classList.remove('on'));try{if(document.fullscreenElement){const p=document.exitFullscreen();p&&p.catch(()=>{})}}catch(e){}}
+function openOv(id){$(id).classList.add('on');if(!document.fullscreenElement)try{const p=document.documentElement.requestFullscreen?.();p&&p.catch(()=>{})}catch(e){}}
+function closeOne(o){o.classList.remove('on');if(!document.querySelector('.overlay.on'))try{if(document.fullscreenElement){const p=document.exitFullscreen();p&&p.catch(()=>{})}}catch(e){}}
+function closeOv(){const top=$('#qrbig.on')||$('#beam.on');if(top)closeOne(top)}
 $('#showqr').addEventListener('click',()=>openOv('#qrbig'));
 $('#showbeam').addEventListener('click',()=>openOv('#beam'));
-$$('[data-close]').forEach(b=>b.addEventListener('click',closeOv));
+$$('[data-close]').forEach(b=>b.addEventListener('click',e=>closeOne(e.currentTarget.closest('.overlay'))));
+$('#qrmini').addEventListener('click',()=>openOv('#qrbig'));
 
 /* ---- Bild speichern ---- */
 let toastT=0;
